@@ -5,14 +5,13 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Eingebaute Logos (Simple Icons, CC0) aus assets/brands, ganz ohne Netz. Erzeugt mit Gimbo-Auth-Tools/brands.py.
- * index.tsv (Name, Farbe, Suchschlüssel) wird einmal gelesen; die Pfade liegen nach Anfangszeichen in kleinen Teilen
- * und werden nur bei Bedarf geladen (die letzten paar Teile bleiben im Speicher). Reines Kotlin, damit testbar.
+ * Logos von Simple Icons (CC0) aus assets/brands, ohne Netz. index.tsv (Name, Farbe, Suchschlüssel) wird einmal gelesen,
+ * die Pfade liegen nach Anfangszeichen in kleinen Teilen und werden erst bei Bedarf geladen. Ohne Android, damit testbar.
  */
 object Brands {
     class Brand(val slug: String, val title: String, val color: Long, val keys: List<String>)
 
-    /** Öffnet eine Datei aus assets/brands (in der App über AssetManager, in Tests aus dem Quellordner). */
+    /** In der App über AssetManager, in Tests aus dem Quellordner. */
     @Volatile var opener: ((String) -> InputStream)? = null
 
     private var all: List<Brand>? = null
@@ -39,10 +38,10 @@ object Brands {
         return list
     }
 
-    /** Im Hintergrund vorladen, damit die erste Liste nicht wartet. */
+    /** Vorladen, damit die erste Liste nicht wartet. */
     fun preload() { index() }
 
-    /** Wie norm() in brands.py: klein, & -> and, + -> plus, ohne Akzente, nur a–z und 0–9. */
+    /** Muss zum Erzeugungs-Skript passen: klein, & -> and, + -> plus, ohne Akzente, nur a–z und 0–9. */
     fun norm(s: String): String {
         val n = Normalizer.normalize(s.lowercase(Locale.ROOT).replace("&", "and").replace("+", "plus"), Normalizer.Form.NFKD)
         return n.filter { it.code < 128 && it.isLetterOrDigit() }
@@ -52,10 +51,7 @@ object Brands {
 
     private val skip = setOf("www", "accounts", "account", "login", "auth", "id", "sso", "my", "app", "secure", "signin")
 
-    /**
-     * Logo zum Anbieter: erst der ganze Name („Epic Games“), dann einzelne Wörter („Google Mail“) und Teile einer
-     * Adresse („accounts.google.com“). Einzelne Wörter erst ab 3 Zeichen, damit kurze Namen nicht falsch treffen.
-     */
+    /** Erst der ganze Name, dann einzelne Wörter und Adressteile; Wörter erst ab 3 Zeichen, damit kurze Namen nicht falsch treffen. */
     fun match(issuer: String): Brand? {
         if (issuer.isBlank()) return null
         index()
@@ -70,7 +66,7 @@ object Brands {
         return null
     }
 
-    /** Suche für die Logo-Auswahl: erst Namen, die so beginnen, dann solche, die es enthalten. */
+    /** Erst Namen, die so beginnen, dann solche, die es enthalten. */
     fun search(query: String, limit: Int = 60): List<Brand> {
         val q = norm(query)
         if (q.isEmpty()) return emptyList()
@@ -84,7 +80,7 @@ object Brands {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Char, Map<String, String>>?) = size > 6
     }
 
-    /** SVG-Pfad (viewBox 0 0 24 24) zum Slug, oder null. Liest Dateien: im Hintergrund aufrufen. Eigene Sperre, damit es nicht auf index() wartet. */
+    /** viewBox 0 0 24 24. Liest Dateien: im Hintergrund aufrufen. Eigene Sperre, damit es nicht auf index() wartet. */
     fun path(slug: String): String? = synchronized(chunks) { pathLocked(slug) }
 
     private fun pathLocked(slug: String): String? {
@@ -100,10 +96,7 @@ object Brands {
     }
 }
 
-/**
- * Logo eines Kontos: [Entry.icon] "b:<slug>" = selbst gewählt, "" = automatisch nach dem Anbieter, sonst keins
- * (Buchstabe, Symbol, Emoji, Bild).
- */
+/** [Entry.icon] "b:<slug>" = selbst gewählt, "" = automatisch nach dem Anbieter, sonst kein Logo. */
 fun Entry.brand(): Brands.Brand? = when {
     icon.startsWith("b:") -> Brands.get(icon.substring(2))
     icon.isEmpty() -> Brands.match(issuer)

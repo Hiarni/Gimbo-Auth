@@ -62,7 +62,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Feld im Auth-Look (runde Ecken, Lila beim Tippen). */
 @Composable
 fun Field(
     value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, error: String? = null,
@@ -84,7 +83,7 @@ fun Field(
     )
 }
 
-/** Die ersten [n] sichtbaren Zeichen (Emoji mit Hautfarbe oder Flaggen zählen als eins). */
+/** Emoji mit Hautfarbe oder Flaggen zählen als ein Zeichen. */
 fun graphemes(s: String, n: Int): String {
     val bi = BreakIterator.getCharacterInstance().apply { setText(s) }
     var end = 0
@@ -92,10 +91,6 @@ fun graphemes(s: String, n: Int): String {
     return s.substring(0, end)
 }
 
-/**
- * Eintrag anlegen oder bearbeiten. Oben eine Vorschau mit dem echten Code, darunter Name, Schlüssel, Gruppe,
- * Aussehen (Farbe, Symbol, Emoji, eigenes Bild) und aufklappbar die technischen Werte.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditScreen(
@@ -129,7 +124,7 @@ fun EditScreen(
     val counterOk = counter.toLongOrNull()?.let { it >= 0 } == true
     val titleOk = issuer.isNotBlank() || name.isNotBlank()
     val ok = secretOk && titleOk && (if (hotp) counterOk else periodOk)
-    // Die Vorschau läuft mit: Dienste verlangen beim Einrichten oft gleich den aktuellen Code
+    // Dienste verlangen beim Einrichten oft gleich den aktuellen Code
     val clock = rememberClock(secretOk && !hotp)
     val draft = Entry(
         id = start?.id ?: java.util.UUID.randomUUID().toString(), issuer = issuer.trim(), name = name.trim(),
@@ -146,7 +141,6 @@ fun EditScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState(startScroll)).imePadding().padding(16.dp, 0.dp, 16.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Vorschau, wie die Karte in der Übersicht aussehen wird
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(draft, 54.dp)
@@ -182,9 +176,7 @@ fun EditScreen(
             }
 
             Label(t("Symbol", "Icon"))
-            // Die vier Wege mit Beschriftung, darunter eingebaute Symbole
             Row(Modifier.fillMaxWidth()) {
-                // Automatisch: passendes Logo zum Anbieter, sonst der Anfangsbuchstabe
                 val auto = rememberLogo(remember(issuer) { Brands.match(issuer)?.slug })
                 Labeled(t("Automatisch", "Automatic")) {
                     IconChoice(icon == "", t("Automatisch", "Automatic"), { icon = ""; text = "" }) {
@@ -285,7 +277,6 @@ private fun IconChoice(on: Boolean, label: String, onClick: () -> Unit, content:
     ) { content() }
 }
 
-/** Auswahl mit Beschriftung darunter, alle vier gleich breit. */
 @Composable
 private fun RowScope.Labeled(caption: String, content: @Composable () -> Unit) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -295,7 +286,6 @@ private fun RowScope.Labeled(caption: String, content: @Composable () -> Unit) {
     }
 }
 
-/** Logo aus der eingebauten Sammlung suchen (vorbelegt mit dem Anbieter). */
 @Composable
 private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (String) -> Unit, onFile: () -> Unit, onClose: () -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -358,7 +348,6 @@ private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (Str
             }
             Text(t("Lädt das Symbol einmal direkt von dieser Website, nur sie erfährt davon.", "Loads the icon once straight from that website; only that site learns about it."),
                 fontSize = 11.sp, color = c.onSurfaceVariant)
-            // Oder ein eigenes Bild als Datei (eigenes Logo, .ico vom PC, Foto)
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(c.primaryContainer)
                     .clickable(onClick = onFile).padding(14.dp, 11.dp),

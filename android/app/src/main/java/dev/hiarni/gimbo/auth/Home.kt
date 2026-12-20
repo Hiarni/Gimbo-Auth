@@ -71,19 +71,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
-// ---------------------------------------------------------------- Uhr
-
-/** Gemeinsame Uhr der Übersicht: [sec] baut die Karten einmal je Sekunde neu, [ms] malt nur die Ringe. */
+/** [sec] baut die Karten einmal je Sekunde neu, [ms] malt nur die Ringe. */
 @Stable
 class Clock(start: Long = System.currentTimeMillis()) {
     var ms by mutableLongStateOf(start)
     var sec by mutableLongStateOf(start / 1000)
 }
 
-/**
- * Läuft nur, solange die App sichtbar im Vordergrund ist und es Zeit-Codes gibt. Bei abgeschalteten Animationen
- * (Bedienungshilfen, Akkusparmodus) nur einmal je Sekunde.
- */
+/** Nur im Vordergrund und nur mit Zeit-Codes. Bei abgeschalteten Animationen (Bedienungshilfen, Akkusparen) einmal je Sekunde. */
 @Composable
 fun rememberClock(active: Boolean): Clock {
     val clock = remember { Clock() }
@@ -94,8 +89,7 @@ fun rememberClock(active: Boolean): Clock {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             val smooth = Global.getFloat(ctx.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
             while (true) {
-                // 10 Bilder je Sekunde reichen für einen Ring, der sich in 30 s einmal dreht (unter 1 Pixel je Schritt),
-                // statt 60–120 je Sekunde wie mit jedem Bild des Bildschirms
+                // 10 Bilder je Sekunde reichen für einen Ring, der sich in 30 s einmal dreht (unter 1 Pixel je Schritt)
                 if (smooth) delay(100) else delay(1000 - System.currentTimeMillis() % 1000)
                 val n = System.currentTimeMillis()
                 clock.ms = n
@@ -106,9 +100,7 @@ fun rememberClock(active: Boolean): Clock {
     return clock
 }
 
-// ---------------------------------------------------------------- Übersicht
-
-/** Was die Übersicht nach außen braucht (Kamera, Bild, Datei, Zwischenablage liegen in der Activity). */
+/** Kamera, Bild, Datei und Zwischenablage liegen in der Activity. */
 class HomeActions(
     val copy: (Entry, String) -> Unit,
     val edit: (Entry) -> Unit,
@@ -143,7 +135,7 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
     val group = s.group.takeIf { it in groups } ?: ""
     val shown = remember(entries, s.sort, group, query) {
         ordered(entries, s.sort).filter { e ->
-            // Beim Suchen sind die Gruppen ausgeblendet, darum gilt die Suche für alle Gruppen
+            // Die Suche gilt für alle Gruppen
             (group.isEmpty() || query.isNotBlank() || e.group.trim() == group) &&
                 (query.isBlank() || listOf(e.issuer, e.name, e.group).any { it.contains(query.trim(), ignoreCase = true) })
         }
@@ -312,8 +304,6 @@ fun AddSheet(onDismiss: () -> Unit, onPick: (AddWay) -> Unit) {
 
 private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
-// ---------------------------------------------------------------- Karte
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EntryCard(e: Entry, s: Settings, clock: Clock, revealed: Boolean, a: HomeActions, onReveal: () -> Unit) {
@@ -415,7 +405,6 @@ private fun Titles(e: Entry, s: Settings, compact: Boolean = false) {
 private fun NextCode(code: String) =
     Text(t("Danach ", "Next ") + Otp.group(code), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, style = TextStyle(fontFeatureSettings = "tnum"))
 
-/** Zeit-Code: Ring mit Restsekunden; Zähler-Code: Knopf für den nächsten Code. */
 @Composable
 private fun Indicator(e: Entry, clock: Clock, left: Int, a: HomeActions, k: Float) {
     if (e.hotp) Box(
@@ -428,9 +417,7 @@ private fun Indicator(e: Entry, clock: Clock, left: Int, a: HomeActions, k: Floa
     else TimerRing(e.period, { clock.ms }, 30.dp * k, left)
 }
 
-// ---------------------------------------------------------------- Anordnen
-
-/** Reihenfolge per Ziehen am Griff; „Fertig“ speichert sie und stellt auf „Eigene Reihenfolge“. */
+/** „Fertig“ speichert die Reihenfolge und stellt auf „Eigene Reihenfolge“. */
 @Composable
 fun ReorderScreen(entries: List<Entry>, onDone: (List<Entry>) -> Unit, onBack: () -> Unit) {
     val c = MaterialTheme.colorScheme

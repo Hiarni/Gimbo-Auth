@@ -10,8 +10,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-// Verschlüsselung ohne Android (in Unit-Tests prüfbar): AES-256-GCM, Schlüssel aus Passwort/PIN per PBKDF2-HMAC-SHA256,
-// und das Format der Sicherungsdatei. Der Android-Schlüsselspeicher kommt in Vault.kt dazu.
+// Ohne Android, damit in Unit-Tests prüfbar. Der Android-Schlüsselspeicher kommt in Vault.kt dazu.
 
 object Crypt {
     private val rnd = SecureRandom()
@@ -20,7 +19,7 @@ object Crypt {
 
     fun aes(raw: ByteArray): SecretKey = SecretKeySpec(raw, "AES")
 
-    /** IV (12 Byte) + Geheimtext mit Prüfsumme. [aad] bindet den Zweck mit ein (eine PIN-Hülle taugt nicht als Sicherung). */
+    /** IV (12 Byte) + Geheimtext mit Prüfsumme. [aad] bindet den Zweck ein (eine PIN-Hülle taugt nicht als Sicherung). */
     fun seal(key: SecretKey, plain: ByteArray, aad: String): ByteArray {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key) // IV vom Anbieter: der Android-Schlüsselspeicher erlaubt keinen eigenen
@@ -50,10 +49,7 @@ object Crypt {
     fun unb64(s: String): ByteArray = Base64.getDecoder().decode(s)
 }
 
-/**
- * Sicherungsdatei (.gimboauth): JSON mit Kopf (Format, KDF, Salz) und den Einträgen AES-256-GCM-verschlüsselt.
- * Der Schlüssel kommt aus dem Sicherungs-Passwort (PBKDF2, 310 000 Runden wie von OWASP empfohlen).
- */
+/** JSON mit Kopf (Format, KDF, Salz), Einträge AES-256-GCM-verschlüsselt; PBKDF2 mit 310 000 Runden (OWASP-Empfehlung). */
 object Backup {
     const val ITER = 310_000
     private const val AAD = "gimbo-auth-backup-v1"
@@ -75,7 +71,6 @@ object Backup {
             .toString(1).toByteArray()
     }
 
-    /** Ist das eine Gimbo-Auth-Sicherung (dann braucht es das Passwort)? */
     fun isBackup(bytes: ByteArray) = runCatching { JSONObject(String(bytes)).optString("format") == "gimbo-auth-backup" }.getOrDefault(false)
 
     /** Wirft bei falschem Passwort (AEADBadTagException) oder kaputter Datei. */
@@ -89,11 +84,11 @@ object Backup {
         return Entry.listFromJson(JSONObject(String(plain)).getJSONArray("entries"))
     }
 
-    /** Textliste mit otpauth-Links (Export anderer Apps wie Aegis, 2FAS oder Bitwarden als „Klartext/URI“). */
+    /** Export anderer Apps (Aegis, 2FAS, Bitwarden als „Klartext/URI“). */
     fun readUris(text: String): List<Entry> =
         Regex("otpauth(-migration)?://\\S+").findAll(text).flatMap { m -> runCatching { OtpUri.parse(m.value) }.getOrDefault(emptyList()) }.toList()
 
-    /** Gleiche Konten (gleiches Geheimnis, gleicher Typ) nicht doppelt anlegen. */
+    /** Gleiches Geheimnis und gleicher Typ = schon vorhanden. */
     fun merge(have: List<Entry>, add: List<Entry>): Pair<List<Entry>, Int> {
         val seen = have.map { it.secret + it.hotp }.toMutableSet()
         val ids = have.map { it.id }.toMutableSet()

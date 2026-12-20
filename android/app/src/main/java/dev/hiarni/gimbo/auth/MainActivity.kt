@@ -85,20 +85,15 @@ class MainActivity : FragmentActivity() {
     private var awayAt = 0L
     /** Eigene Auswahl (Bild, Datei, Einstellungen) geöffnet: dann nicht sofort sperren, höchstens nach 5 Minuten. */
     var expectReturn = false
-    /**
-     * Ein Konto wird gerade bearbeitet: Wer den Schlüssel aus dem Browser kopiert, soll die Eingaben nicht verlieren,
-     * darum wie bei einer Auswahl höchstens 5 Minuten Aufschub.
-     */
+    /** Beim Bearbeiten (Schlüssel aus dem Browser holen) ebenfalls höchstens 5 Minuten Aufschub, damit Eingaben bleiben. */
     private var editing = false
     private val resumed = mutableIntStateOf(0)
     private var snackSink: (String) -> Unit = {}
 
-    // Ein BiometricPrompt je Activity, früh angelegt; das Ergebnis geht an den gerade wartenden Auftrag
+    // Ein BiometricPrompt je Activity, früh angelegt (später geht es nicht mehr)
     private lateinit var prompt: BiometricPrompt
     private var onCipher: ((Cipher) -> Unit)? = null
-    /** Bestätigung ohne Schlüssel (Handy-Sperre). */
     private var onPlain: (() -> Unit)? = null
-    /** War der Tresor beim Weggehen (onStop) offen? */
     private var wasOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,7 +129,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val theme = Vault.settings.theme
             val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-            // Symbole der Statusleiste passend zum gewählten Design (sonst weiß auf hell, wenn das Handy dunkel ist)
+            // Statusleisten-Symbole passend zum gewählten Design
             LaunchedEffect(dark) {
                 val bar = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
@@ -151,8 +146,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         val limit = maxOf(Vault.settings.autoLock, if (expectReturn || editing) 300 else 0) * 1000L
-        // Nur sperren, was beim Weggehen offen war: Kommt die Bestätigung der Handy-PIN (Android 10) schon vor onStart an,
-        // wäre der Tresor sonst gleich wieder zu
+        // Nur sperren, was beim Weggehen offen war: die Handy-PIN-Bestätigung (Android 10) kann vor onStart ankommen
         if (awayAt > 0 && wasOpen && System.currentTimeMillis() - awayAt >= limit) Vault.lock()
         awayAt = 0
         expectReturn = false
@@ -175,13 +169,9 @@ class MainActivity : FragmentActivity() {
 
     val bioAvailable get() = BiometricManager.from(this).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
-    /** Hat das Handy selbst eine Sperre (PIN, Muster, Passwort; Fingerabdruck und Gesicht hängen daran)? */
     val phoneSecure get() = getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
 
-    /**
-     * Handy-Sperre: Fingerabdruck, Gesicht (auch die einfache Gesichtserkennung vieler Handys) oder PIN/Muster des Handys.
-     * Hat das Handy gar keine Sperre mehr, gibt es nichts zu prüfen: dann direkt weiter.
-     */
+    /** Hat das Handy gar keine Sperre mehr, gibt es nichts zu prüfen: dann direkt weiter. */
     fun authenticatePhone(title: String, ok: () -> Unit) {
         if (!phoneSecure) { expectReturn = false; ok(); return }
         onCipher = null
@@ -218,14 +208,13 @@ class MainActivity : FragmentActivity() {
         val show: (String, String?, (() -> Unit)?) -> Unit = { s, a, r -> snack = Snack(s, a, r) }
         snackSink = { show(it, null, null) }
         Updater.onConfirm = {
-            // Nur wenn die App gerade zu sehen ist: Aus dem Hintergrund zeigt Android die Bestätigung ohnehin nicht,
-            // und ein Aufschub würde dann die Sperre beim Zurückkommen verhindern
+            // Nur im Vordergrund: aus dem Hintergrund zeigt Android die Bestätigung nicht, und der Aufschub verhinderte die Sperre
             runOnUiThread { if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) expectReturn = true }
         }
         Vault.onWriteError = { show(t("Speichern fehlgeschlagen. Ist der Speicher voll?", "Saving failed. Is the storage full?"), null, null) }
         editing = screen is Screen.Edit
         val bioAvailable = remember(resumedCount) { bioAvailable }
-        // Nach dem Entsperren höchstens alle 3 Stunden bei GitHub nach einem Update fragen (nur bei offener App)
+        // Höchstens alle 3 Stunden, nur bei offener App
         val unlocked = Vault.unlocked
         LaunchedEffect(unlocked, Vault.settings.updates) {
             if (unlocked && Vault.settings.updates) withContext(Dispatchers.IO) { Updater.checkIfDue(applicationContext) }
@@ -248,18 +237,16 @@ class MainActivity : FragmentActivity() {
         val shots = Vault.settings.shots
         LaunchedEffect(shots) { secure(!shots) }
 
-        // ------------------------------------------------ Hinzufügen
-
         fun added(list: List<Entry>) {
             val before = Vault.entries
             val (merged, n) = Backup.merge(before, list)
             if (!Vault.update(merged)) { show(t("Gesperrt, nichts übernommen", "Locked, nothing added"), null, null); return }
-            // Auf Wunsch: fehlende Logos neuer Konten einmal von der Website des Dienstes holen (nur bei „automatisch“)
+            // Fehlende Logos neuer Konten einmal von der Website holen (nur bei „automatisch“)
             if (Vault.settings.webLogos) {
                 val fresh = merged.filter { m -> before.none { it.id == m.id } && m.icon.isEmpty() && Brands.match(m.issuer) == null }
                 scope.launch {
                     for (e in fresh) {
-                        val site = WebIcon.clean(e.issuer) ?: continue // automatisch nur, wenn der Anbieter schon eine Adresse ist, nie geraten
+                        val site = WebIcon.clean(e.issuer) ?: continue // nur echte Adressen, nie raten
                         val b64 = withContext(Dispatchers.IO) { runCatching { WebIcon.fetch(site)?.toIcon() }.getOrNull() } ?: continue
                         Vault.update(Vault.entries.map { if (it.id == e.id && it.icon.isEmpty()) it.copy(icon = "i:$b64") else it })
                     }
@@ -275,7 +262,7 @@ class MainActivity : FragmentActivity() {
             )
         }
 
-        // Ein Konto aus einem QR-Code: erst zum Anschauen in den Editor, mehrere (Google-Export) gleich übernehmen
+        // Ein Konto zum Anschauen in den Editor, mehrere (Google-Export) gleich übernehmen
         fun handleText(text: String) {
             val list = runCatching { OtpUri.parse(text) }.getOrNull()
             when {
@@ -292,7 +279,6 @@ class MainActivity : FragmentActivity() {
             }
         }
         val changelog = remember { Changelog.load(this@MainActivity) }
-        // Eigenes Bild als Datei (PNG, JPG, WebP, ICO, GIF, BMP …) aus Downloads, Cloud oder Galerie, nicht nur Fotos
         val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val target = imageTarget
             if (uri != null && target != null) scope.launch {
@@ -331,8 +317,6 @@ class MainActivity : FragmentActivity() {
         fun launch(f: () -> Unit) { expectReturn = true; runCatching(f).onFailure { expectReturn = false; show(t("Keine passende App gefunden", "No suitable app found"), null, null) } }
         val stamp = { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) }
 
-        // ------------------------------------------------ Fingerabdruck
-
         val bio = Bio(
             available = bioAvailable,
             enroll = { done ->
@@ -359,8 +343,6 @@ class MainActivity : FragmentActivity() {
             },
         )
 
-        // ------------------------------------------------ Bildschirme
-
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             val inner = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
             when {
@@ -370,7 +352,6 @@ class MainActivity : FragmentActivity() {
                         scope.launch { Vault.create(); broken = false; screen = Screen.Home }
                     }
                 }
-                // Ersteinrichtung: Sperre wählen, dann den Tresor gleich mit PIN/Passwort anlegen
                 !Vault.exists -> Box(inner) {
                     val s = screen as? Screen.SetLock
                     if (s == null || !s.setup) WelcomeScreen(phoneSecure) { type ->
@@ -497,7 +478,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            // Erst nach dem Entsperren nach dem Sicherungs-Passwort fragen (die Datei bleibt so lange gemerkt)
+            // Erst nach dem Entsperren nach dem Sicherungs-Passwort fragen
             if (Vault.unlocked) restoreBytes?.let { bytes ->
                 RestorePasswordDialog(restoreWrong, restoreBusy, { pw ->
                     restoreBusy = true
@@ -529,24 +510,21 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    /** Code in die Zwischenablage, als vertraulich markiert (Android 13+ zeigt ihn dann nicht in der Vorschau). */
+    /** Als vertraulich markiert: Android 13+ zeigt ihn nicht in der Vorschau. */
     private fun copy(code: String) {
         val clip = ClipData.newPlainText(CLIP_LABEL, code)
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         val cm = getSystemService(ClipboardManager::class.java)
         cm.setPrimaryClip(clip)
         if (android.os.Build.VERSION.SDK_INT < 33) snack(t("Code kopiert", "Code copied")) // ab 13 meldet Android es selbst
-        // Nach 60 s wieder leeren, solange niemand etwas anderes kopiert hat (der Code ist dann ohnehin abgelaufen)
+        // Nach 60 s leeren (der Code ist dann ohnehin abgelaufen)
         clipStop()
         clipStamp = cm.primaryClipDescription?.timestamp ?: 0
         clipAt = android.os.SystemClock.elapsedRealtime()
         clipHandler.postDelayed(clipCheck, 60_000)
     }
 
-    /**
-     * Das Leeren hängt an der App, nicht an diesem Fenster: Schließt Android das Fenster (Zurück, Neuaufbau), bleibt
-     * es vorgemerkt und läuft weiter.
-     */
+    /** Hängt an der App, nicht am Fenster: überlebt Schließen und Neuaufbau des Fensters. */
     private companion object {
         val clipHandler = android.os.Handler(android.os.Looper.getMainLooper())
         var clipStamp = -1L // Zeitstempel unseres Eintrags, -1 = nichts vorgemerkt
@@ -555,10 +533,9 @@ class MainActivity : FragmentActivity() {
         val clipCheck = Runnable { clipClearIfDue() }
 
         /**
-         * Den kopierten Code löschen, wenn er noch drinsteht. Ab Android 10 sieht nur die App im Vordergrund die
-         * Zwischenablage: im Hintergrund darum nichts tun und beim nächsten Öffnen nachholen. Geprüft werden nur
-         * Etikett und Zeitstempel, nie der Inhalt: Inhalt lesen meldet Android 12+ als „aus der Zwischenablage
-         * eingefügt“, und was eine andere App inzwischen kopiert hat, hat einen anderen Zeitstempel und bleibt.
+         * Ab Android 10 sieht nur die App im Vordergrund die Zwischenablage, darum im Hintergrund beim nächsten Öffnen nachholen.
+         * Nur Etikett und Zeitstempel prüfen, nie den Inhalt: Lesen meldet Android 12+ als „eingefügt“, und was eine andere
+         * App inzwischen kopiert hat, hat einen anderen Zeitstempel.
          */
         fun clipClearIfDue() {
             if (clipStamp < 0 || android.os.SystemClock.elapsedRealtime() - clipAt < 60_000) return
@@ -571,7 +548,6 @@ class MainActivity : FragmentActivity() {
             clipStop()
         }
 
-        /** Nichts mehr vormerken (vor neuem Kopieren, nach dem Leeren). */
         fun clipStop() {
             clipHandler.removeCallbacks(clipCheck)
             clipStamp = -1
@@ -583,8 +559,7 @@ class MainActivity : FragmentActivity() {
         if (hasFocus) clipClearIfDue() // erst mit Fokus ist die Zwischenablage wieder lesbar
     }
 
-
-    /** Bild verkleinert laden (höchstens [max] Pixel an der längeren Seite), damit große Fotos keinen Speicher fressen. */
+    /** Höchstens [max] Pixel an der längeren Seite, damit große Fotos keinen Speicher fressen. */
     private fun loadBitmap(uri: Uri, max: Int): Bitmap? = runCatching {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, o) }
@@ -594,7 +569,7 @@ class MainActivity : FragmentActivity() {
     }.getOrNull()
 }
 
-/** Höchstens [limit] Bytes lesen (Schutz gegen riesige Dateien beim Import). */
+/** Schutz gegen riesige Dateien beim Import. */
 fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
     val out = ByteArrayOutputStream()
     val buf = ByteArray(8192)
@@ -607,5 +582,4 @@ fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
     return out.toByteArray()
 }
 
-/** Etikett unserer Einträge in der Zwischenablage (erkennt beim Leeren, ob es noch unserer ist). */
 private const val CLIP_LABEL = "Gimbo Auth"

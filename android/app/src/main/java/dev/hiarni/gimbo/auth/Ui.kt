@@ -77,8 +77,7 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-// Design wie Gimbo Air (ruhige Flächen, große Titel, runde Karten). Bedienelemente in einer gedämpften Akzentfarbe
-// (colorScheme.primary, hell/dunkel abgestimmt); der Verlauf Indigo -> Lila -> Rosé bleibt nur für Wortmarke und Logo-Kreis.
+// Bedienelemente in gedämpfter Akzentfarbe; der Verlauf Indigo -> Lila -> Rosé nur für Wortmarke und Logo-Kreis.
 
 val Indigo = Color(0xFF5B6CFF)
 val Lilac = Color(0xFF9B5CFF)
@@ -104,8 +103,7 @@ private val Dark = darkColorScheme(
 fun AuthTheme(theme: Int = 0, content: @Composable () -> Unit) {
     val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
-        // Eigene Druck-Rückmeldung statt der Material-Welle: die zeichnet in LocalContentColor (Schwarz) und war im
-        // dunklen Design unsichtbar. Gilt für alles, was klickbar ist.
+        // Eigene Druck-Rückmeldung: die Material-Welle zeichnet in LocalContentColor (Schwarz), im dunklen Design unsichtbar.
         CompositionLocalProvider(
             LocalIndication provides PressIndication(if (dark) Color.White.copy(alpha = 0.16f) else Color(0xFF16161D).copy(alpha = 0.10f)),
             content = content,
@@ -113,7 +111,7 @@ fun AuthTheme(theme: Int = 0, content: @Composable () -> Unit) {
     }
 }
 
-/** Druck-Rückmeldung: ein Schleier über dem Knopf, der auch bei kurzem Tippen sichtbar aufblitzt. */
+/** Schleier über dem Knopf, der auch bei kurzem Tippen sichtbar aufblitzt. */
 private class PressIndication(val color: Color) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode = PressNode(interactionSource, color)
     override fun equals(other: Any?) = other is PressIndication && other.color == color
@@ -152,12 +150,11 @@ private class PressNode(private val source: InteractionSource, private val color
     }
 }
 
-/** Deutsch bei deutscher Systemsprache, sonst Englisch. */
 fun t(de: String, en: String) = if (Locale.getDefault().language == "de") de else en
 
 fun fmtWhen(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ms))
 
-// ---------------------------------------------------------------- Symbole (Material-Pfade, 24 × 24)
+// Material-Pfade, 24 × 24
 
 fun icon(path: String) = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
     .addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black)).build()
@@ -192,7 +189,7 @@ object Ic {
     val Sort = icon("M3,18h6v-2H3v2zM3,6v2h18V6H3zM3,13h12v-2H3v2z")
     val Info = icon("M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-6h2v6zM13,9h-2V7h2v2z")
 
-    // Eingebaute Symbole für Einträge (allgemein, keine Markenzeichen)
+    // Für Einträge (allgemein, keine Markenzeichen)
     val Mail = icon("M20,4H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM20,8l-8,5 -8,-5V6l8,5 8,-5v2z")
     val Download = icon("M5,20h14v-2H5v2zM19,9h-4V3H9v6H5l7,7 7,-7z")
     val Globe = icon("M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM11,19.93c-3.95,-0.49 -7,-3.85 -7,-7.93 0,-0.62 0.08,-1.21 0.21,-1.79L9,15v1c0,1.1 0.9,2 2,2v1.93zM17.9,17.39c-0.26,-0.81 -1,-1.39 -1.9,-1.39h-1v-3c0,-0.55 -0.45,-1 -1,-1L8,12v-2h2c0.55,0 1,-0.45 1,-1L11,7h2c1.1,0 2,-0.9 2,-2v-0.41c2.93,1.19 5,4.06 5,7.41 0,2.08 -0.8,3.97 -2.1,5.39z")
@@ -213,7 +210,6 @@ object Ic {
     val Plane = icon("M21,16v-2l-8,-5V3.5c0,-0.83 -0.67,-1.5 -1.5,-1.5S10,2.67 10,3.5V9l-8,5v2l8,-2.5V19l-2,1.5V22l3.5,-1 3.5,1v-1.5L13,19v-5.5l8,2.5z")
     val Camera = icon("M12,15.2A3.2,3.2 0,1 0,12 8.8a3.2,3.2 0,1 0,0 6.4zM9,2L7.17,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2H9z")
 
-    /** Für Einträge wählbar, in dieser Reihenfolge. */
     val glyphs = linkedMapOf(
         "mail" to Mail, "cloud" to Cloud, "game" to Game, "cart" to Cart, "bank" to Bank, "work" to Work,
         "chat" to Chat, "key" to Key, "home" to Home, "code" to Code, "server" to Server, "music" to Music,
@@ -221,13 +217,13 @@ object Ic {
     )
 }
 
-/** Farbtafel für Einträge: kräftig genug für weiße Schrift, in hell und dunkel. */
+/** Kräftig genug für weiße Schrift, in hell und dunkel. */
 val PALETTE = listOf(
     Color(0xFF5B6CFF), Color(0xFF9B5CFF), Color(0xFFE0569B), Color(0xFFF0605A), Color(0xFFF08C2E), Color(0xFFD9A514),
     Color(0xFF3BB56A), Color(0xFF17A89A), Color(0xFF2196D3), Color(0xFF4A5B7A), Color(0xFF8D6E63), Color(0xFF2C2A3A),
 )
 
-/** Farbe des Kontos: selbst gewählt, sonst die Markenfarbe des Logos, sonst aus dem Namen. */
+/** Selbst gewählt, sonst Markenfarbe des Logos, sonst aus dem Namen. */
 fun Entry.tint(brand: Brands.Brand? = brand()): Color = when {
     color in PALETTE.indices -> PALETTE[color]
     brand != null -> Color(brand.color)
@@ -236,10 +232,10 @@ fun Entry.tint(brand: Brands.Brand? = brand()): Color = when {
 
 private val logos = android.util.LruCache<String, ImageVector>(80)
 
-/** Logo als Vektor (zwischengespeichert). Liest beim ersten Mal eine Datei: nur im Hintergrund aufrufen, in der Oberfläche [rememberLogo]. */
+/** Liest beim ersten Mal eine Datei: nur im Hintergrund aufrufen, in der Oberfläche [rememberLogo]. */
 fun logo(slug: String): ImageVector? = logos[slug] ?: Brands.path(slug)?.let { p -> runCatching { icon(p) }.getOrNull() }?.also { logos.put(slug, it) }
 
-/** Logo für die Oberfläche: sofort aus dem Zwischenspeicher, sonst im Hintergrund geladen (die Liste ruckelt nicht). */
+/** Sofort aus dem Zwischenspeicher, sonst im Hintergrund geladen (die Liste ruckelt nicht). */
 @Composable
 fun rememberLogo(slug: String?): ImageVector? {
     var vec by remember(slug) { mutableStateOf(slug?.let { logos[it] }) }
@@ -249,8 +245,6 @@ fun rememberLogo(slug: String?): ImageVector? {
 
 /** Weiß auf dunklen, fast schwarz auf hellen Markenfarben (z. B. Snapchat-Gelb). */
 fun onTint(bg: Color): Color = if (bg.luminance() > 0.55f) Color(0xFF16161D) else Color.White
-
-// ---------------------------------------------------------------- Bausteine (wie Gimbo Air)
 
 @Composable
 fun Orb(icon: ImageVector, size: Dp = 52.dp, halo: Boolean = true) {
@@ -298,7 +292,6 @@ fun Pill(text: String, on: Boolean = false, onClick: () -> Unit) {
     )
 }
 
-/** Großer Titel mit der Wortmarke „GIMBO AUTH“ im Verlauf darüber. */
 @Composable
 fun Header(title: String, onBack: (() -> Unit)? = null, actions: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(if (onBack != null) 12.dp else 24.dp, 22.dp, 18.dp, 14.dp), verticalAlignment = Alignment.Bottom) {
@@ -324,7 +317,6 @@ fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     ) { Icon(icon, label, tint = c.onSurface, modifier = Modifier.size(20.dp)) }
 }
 
-/** Schalter in der Akzentfarbe (an) oder als Umriss (aus). */
 @Composable
 fun AuthSwitch(on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -336,7 +328,6 @@ fun AuthSwitch(on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit
     ) { Box(Modifier.size(if (on) 20.dp else 14.dp).clip(CircleShape).background(if (on) c.onPrimary else c.onSurfaceVariant)) }
 }
 
-/** Rückfrage mit roter Bestätigung (Löschen, Sperre entfernen). */
 @Composable
 fun Confirm(title: String, text: String, ok: String, onOk: () -> Unit, onCancel: () -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -371,14 +362,12 @@ fun BigText(title: String, sub: String) {
     Text(sub, fontSize = 14.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center)
 }
 
-/** Kleine Überschrift über einer Gruppe in den Einstellungen. */
 @Composable
 fun GroupTitle(text: String) = Text(
     text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 10.dp, 24.dp, 0.dp),
 )
 
-/** Zeile in den Einstellungen: Symbol, Titel, Text darunter, rechts ein Knopf oder Schalter. */
 @Composable
 fun SettingRow(
     icon: ImageVector, title: String, sub: String, action: String? = null, onClick: () -> Unit = {},
@@ -409,7 +398,6 @@ fun SettingRow(
     }
 }
 
-/** Auswahl aus wenigen Möglichkeiten als Reihe kleiner Pillen. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Choice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
@@ -418,9 +406,7 @@ fun Choice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------- Eintrags-Symbol und Zeitring
-
-/** Bild mit durchsichtigen Ecken: ein Symbol oder Logo, kein Foto. */
+/** Durchsichtige Ecken: ein Symbol oder Logo, kein Foto. */
 fun isGlyph(b: android.graphics.Bitmap): Boolean {
     if (!b.hasAlpha()) return false
     val w = b.width - 1
@@ -428,12 +414,11 @@ fun isGlyph(b: android.graphics.Bitmap): Boolean {
     return listOf(b.getPixel(0, 0), b.getPixel(w, 0), b.getPixel(0, h), b.getPixel(w, h)).count { (it ushr 24) < 128 } >= 2
 }
 
-/** Rundes Symbol eines Eintrags: Bild, eingebautes Symbol, Text/Emoji oder Anfangsbuchstabe auf der Eintragsfarbe. */
 @Composable
 fun Avatar(e: Entry, size: Dp) {
     val brand = remember(e.icon, e.issuer) { e.brand() }
     val vec = rememberLogo(brand?.slug)
-    // Eigenes Bild: ein Foto füllt den Kreis, ein Symbol mit durchsichtigem Rand (PNG, ICO) wird eingepasst
+    // Ein Foto füllt den Kreis, ein Symbol mit durchsichtigem Rand (PNG, ICO) wird eingepasst
     val pic = remember(e.icon) {
         if (e.icon.startsWith("i:")) runCatching {
             val b = Crypt.unb64(e.icon.substring(2))
@@ -463,10 +448,7 @@ fun Avatar(e: Entry, size: Dp) {
     }
 }
 
-/**
- * Ring, der die Restzeit des Codes zeigt. Liest die Uhr nur beim Zeichnen ([now]), damit die Liste nicht 60-mal
- * je Sekunde neu aufgebaut wird; nur der Ring selbst wird neu gemalt.
- */
+/** Liest die Uhr nur beim Zeichnen ([now]): sonst würde die Liste 60-mal je Sekunde neu aufgebaut. */
 @Composable
 fun TimerRing(period: Int, now: () -> Long, size: Dp = 26.dp, seconds: Int? = null) {
     val c = MaterialTheme.colorScheme
@@ -486,7 +468,6 @@ fun TimerRing(period: Int, now: () -> Long, size: Dp = 26.dp, seconds: Int? = nu
     }
 }
 
-/** Hinweis oben in der Liste: Update ist da, lädt, wird installiert oder ist fehlgeschlagen (Muster aus Gimbo Air). */
 @Composable
 fun UpdateCard(state: UpdateState, onInstall: () -> Unit) {
     val info = Updater.infoOf(state) ?: return
@@ -520,7 +501,6 @@ fun UpdateCard(state: UpdateState, onInstall: () -> Unit) {
     }
 }
 
-/** Eingebauter Changelog: die neueste Version oben, frühere hinter einer Zeile; Tippen klappt auf (wie Gimbo Air). */
 @Composable
 fun ChangelogCard(entries: List<ChangelogEntry>, initiallyOpen: Set<String> = emptySet()) {
     val c = MaterialTheme.colorScheme

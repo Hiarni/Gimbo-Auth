@@ -67,7 +67,6 @@ import com.google.zxing.common.HybridBinarizer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** QR-Erkennung mit ZXing, ganz auf dem Handy. */
 object Qr {
     private fun reader(hard: Boolean) = MultiFormatReader().apply {
         setHints(buildMap {
@@ -84,7 +83,7 @@ object Qr {
 
     fun fromLuminance(y: ByteArray, w: Int, h: Int): String? = decode(PlanarYUVLuminanceSource(y, w, h, 0, 0, w, h, false), false)
 
-    /** Aus einem Bild (Bildschirmfoto, Foto); gründlicher, weil es nur einmal läuft. */
+    /** Gründlicher, weil es nur einmal läuft. */
     fun fromBitmap(b: Bitmap): String? {
         val px = IntArray(b.width * b.height)
         b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
@@ -92,10 +91,7 @@ object Qr {
     }
 }
 
-/**
- * Vollbild-Kamera mit Rahmen. Die Kamera läuft nur, solange der Bildschirm offen ist; erkannt wird höchstens das
- * neueste Bild (ältere werden verworfen), danach stoppt sie sofort.
- */
+/** Die Kamera läuft nur, solange der Scanner offen ist; nur das neueste Bild wird geprüft, danach stoppt sie sofort. */
 @Composable
 fun ScanScreen(onResult: (String) -> Unit, onImage: () -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -105,7 +101,7 @@ fun ScanScreen(onResult: (String) -> Unit, onImage: () -> Unit, onClose: () -> U
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (granted) Camera(onResult)
         else {
-            // Nach einer Ablehnung mit „Nicht mehr fragen“ zeigt Android keinen Dialog mehr: dann in die App-Einstellungen
+            // Nach „Nicht mehr fragen“ zeigt Android keinen Dialog mehr: dann in die App-Einstellungen
             val blocked = asked > 0 && !(ctx as Activity).shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
             Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Orb(Ic.Camera, 56.dp)
@@ -139,7 +135,7 @@ fun ScanScreen(onResult: (String) -> Unit, onImage: () -> Unit, onClose: () -> U
             }
         }
     }
-    // Nach dem Erlauben in den Systemeinstellungen beim Zurückkommen neu prüfen
+    // Nach dem Erlauben in den Systemeinstellungen neu prüfen
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->

@@ -85,7 +85,6 @@ class OtpTest {
         assertEquals("JBSWY3DPEHPK3PXP", f.secret)
         assertTrue(f.hotp)
         assertEquals(7L, f.counter)
-        // Hin und zurück
         val g = OtpUri.parse(OtpUri.build(e)).single()
         assertEquals(e.copy(id = g.id), g)
         // Kaputtes wird abgelehnt

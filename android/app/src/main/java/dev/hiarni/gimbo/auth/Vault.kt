@@ -31,12 +31,10 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Der Tresor: alle Einträge AES-256-GCM-verschlüsselt in `vault.bin`, mit einem zufälligen Datenschlüssel (DEK).
- * Der DEK liegt nie offen: ohne Sperre im Android-Schlüsselspeicher verpackt, mit PIN/Passwort zweifach (PBKDF2 und
- * Schlüsselspeicher, damit ein Ausprobieren nur am Handy selbst geht), für den Fingerabdruck mit einem Schlüssel,
- * den das System erst nach erkanntem Finger freigibt und der bei neuen Fingerabdrücken verfällt.
- * Die Handy-Sperre ([Lock.Device]) verpackt den DEK wie ohne Sperre im Schlüsselspeicher und gibt ihn erst nach
- * Fingerabdruck, Gesicht oder Handy-PIN frei (Schutz vor anderen am entsperrten Handy, auch mit einfacher Gesichtserkennung).
+ * Tresor: Einträge AES-256-GCM-verschlüsselt in `vault.bin` mit zufälligem Datenschlüssel (DEK). Der DEK liegt nur verpackt
+ * vor: im Schlüsselspeicher, mit PIN/Passwort zusätzlich per PBKDF2 (Ausprobieren geht nur am Handy selbst), für den
+ * Fingerabdruck mit einem Schlüssel, der bei neuen Fingerabdrücken verfällt. Die Handy-Sperre gibt ihn erst nach
+ * Android-Bestätigung frei (schützt vor anderen am entsperrten Handy, auch mit einfacher Gesichtserkennung).
  */
 object Vault {
     /** Reihenfolge nicht ändern: der Name steht in lock.json. */
@@ -67,7 +65,6 @@ object Vault {
         private set
     var settings by mutableStateOf(Settings())
         private set
-    /** Ist ein Sicherungs-Passwort hinterlegt (dann gehen Sicherungen ohne Nachfrage)? */
     var hasBackupKey by mutableStateOf(false)
         private set
 
@@ -94,12 +91,9 @@ object Vault {
         settings = f(settings).also { it.save(prefs) }
     }
 
-    // ---------------------------------------------------------------- Öffnen und Sperren
-
     /**
-     * Neuer, leerer Tresor (erster Start oder „Neu beginnen“), gleich mit der gewählten Sperre: Die Sperrdatei ist fertig
-     * berechnet, bevor etwas geschrieben wird, so kann ein Abbruch keinen Tresor ohne die gewählte PIN hinterlassen.
-     * Erst lock.json, dann vault.bin: fehlt vault.bin, beginnt die Einrichtung einfach neu.
+     * Die Sperrdatei ist fertig berechnet, bevor etwas geschrieben wird, damit ein Abbruch keinen Tresor ohne die gewählte
+     * PIN hinterlässt. Erst lock.json, dann vault.bin: fehlt vault.bin, beginnt die Einrichtung neu.
      */
     suspend fun create(type: Lock = Lock.None, secret: CharArray? = null) {
         val key = Crypt.aes(Crypt.random(32))
@@ -132,7 +126,6 @@ object Vault {
         }
     }
 
-    /** Ohne Sperre gleich öffnen. */
     fun openWithoutLock(): Boolean {
         if (lock != Lock.None) return false
         openDevice()
@@ -151,10 +144,7 @@ object Vault {
         open(Crypt.aes(raw))
     }
 
-    /**
-     * PIN oder Passwort prüfen (dauert ein paar hundert ms, darum im Hintergrund). true = offen, false = falsch,
-     * null = der Tresor selbst ist nicht lesbar (Schlüsselspeicher weg); das zählt nicht als Fehlversuch.
-     */
+    /** Dauert einige hundert ms. true = offen, false = falsch, null = Tresor unlesbar (zählt nicht als Fehlversuch). */
     suspend fun openWithSecret(secret: CharArray): Boolean? = withContext(Dispatchers.Default) {
         val inner = runCatching { Crypt.open(deviceKey(), Crypt.unb64(lockJson.getString("pin")), AAD_PIN) }.getOrNull()
             ?: return@withContext null
@@ -209,7 +199,7 @@ object Vault {
         unlocked = true
     }
 
-    /** Sperren: Schlüssel und Einträge aus dem Speicher. Eine noch wartende Auto-Sicherung geht vorher raus. */
+    /** Eine noch wartende Auto-Sicherung geht vorher raus. */
     fun lock() {
         if (lock == Lock.None) return
         flushAutoBackup()
@@ -218,8 +208,6 @@ object Vault {
         entries = emptyList()
         unlocked = false
     }
-
-    // ---------------------------------------------------------------- Sperre ändern
 
     /**
      * PIN/Passwort setzen oder (mit [secret] = null) entfernen. Der Fingerabdruck fällt dabei weg und muss neu bestätigt
@@ -237,9 +225,7 @@ object Vault {
         return true
     }
 
-    // ---------------------------------------------------------------- Fingerabdruck
-
-    /** Cipher zum Einschalten; erst nach dem Finger nutzbar. */
+    /** Erst nach dem Finger nutzbar. */
     fun bioEnrollCipher(): Cipher {
         runCatching { keyStore().deleteEntry(BIO) }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
@@ -288,12 +274,7 @@ object Vault {
         writeLock()
     }
 
-    // ---------------------------------------------------------------- Einträge
-
-    /**
-     * Neue Liste speichern. [backup] = false für reine Nutzungszähler, die keine Cloud-Sicherung wert sind.
-     * false, wenn gesperrt (dann wird nichts gespeichert).
-     */
+    /** [backup] = false für reine Nutzungszähler, die keine Cloud-Sicherung wert sind. false, wenn gesperrt. */
     fun update(list: List<Entry>, backup: Boolean = true): Boolean {
         if (!unlocked) return false
         entries = list
@@ -308,7 +289,6 @@ object Vault {
         update(entries.toMutableList().apply { add(index.coerceIn(0, size), e) })
     }
 
-    /** Meldet einen Schreibfehler (Speicher voll …) an die Oberfläche. */
     var onWriteError: () -> Unit = {}
 
     fun setBackupPassword(password: CharArray?, done: () -> Unit) {
@@ -320,7 +300,7 @@ object Vault {
             hasBackupKey = backupKey != null
             writeVault()
             if (backupKey == null) editSettings { it.copy(backupUri = "", backupAt = 0, backupError = false) }
-            scheduleAutoBackup() // die Auto-Sicherung gleich mit dem neuen Passwort schreiben
+            scheduleAutoBackup()
             done()
         }
     }
@@ -355,18 +335,12 @@ object Vault {
         }
     }
 
-    // ---------------------------------------------------------------- Sicherung
-
-    /** Sicherung in Bytes (für „Jetzt sichern“ und die automatische Sicherung). */
     fun backupBytes(): ByteArray? = if (!unlocked) null else backupKey?.let { Backup.write(entries, it, System.currentTimeMillis()) }
 
     private var autoJob: Job? = null
     lateinit var appContext: Context
 
-    /**
-     * Immer nur ein Schreibvorgang in die Sicherungsdatei: Ein laufendes Hochladen (Cloud-App) lässt sich nicht
-     * abbrechen, ein zweiter gleichzeitiger würde die Datei aus zwei halben Fassungen zusammensetzen.
-     */
+    /** Immer nur ein Schreibvorgang: ein laufendes Hochladen lässt sich nicht abbrechen, zwei gleichzeitige mischen die Datei. */
     private val backupWrite = Mutex()
 
     suspend fun writeBackup(uri: Uri, bytes: ByteArray): Boolean {
@@ -409,8 +383,6 @@ object Vault {
         runCatching { appContext.contentResolver.openOutputStream(uri, mode)!!.use { it.write(bytes) } }.isSuccess
     }
 
-    // ---------------------------------------------------------------- Schlüsselspeicher
-
     private fun keyStore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
     private fun deviceKey(): SecretKey {
@@ -425,10 +397,7 @@ object Vault {
     }
 }
 
-/**
- * Welche Sperre aus Wahl und Geheimnis wird: PIN/Passwort brauchen ein Geheimnis (sonst keine Sperre), die
- * Handy-Sperre keines. Außerhalb von [Vault], damit ein Unit-Test sie ohne Android prüfen kann.
- */
+/** PIN/Passwort ohne Geheimnis heißt keine Sperre. Außerhalb von [Vault], damit ein Unit-Test ohne Android auskommt. */
 fun lockType(type: Vault.Lock, hasSecret: Boolean): Vault.Lock = when (type) {
     Vault.Lock.Device -> Vault.Lock.Device
     Vault.Lock.Pin, Vault.Lock.Password -> if (hasSecret) type else Vault.Lock.None

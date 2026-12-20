@@ -2,9 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Kamera für QR-Codes (Abfrage erst beim Scannen). Fingerabdruck braucht keine Abfrage.
-         Internet nur für das App-Update (abschaltbar) und Logos von der Website eines Dienstes (nur auf Wunsch).
-         Der Tresor selbst geht nie ins Netz: Konten verlassen die App nur als Sicherungsdatei, die du selbst speicherst. -->
+    <!-- Kamera erst beim Scannen abgefragt. Internet nur für App-Update und Logos von Websites, beides abschaltbar; der Tresor geht nie ins Netz. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.INTERNET" />

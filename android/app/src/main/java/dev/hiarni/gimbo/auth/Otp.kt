@@ -10,19 +10,17 @@ import java.util.UUID
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-// Einträge und Codes (RFC 4226 HOTP, RFC 6238 TOTP), otpauth-Links und der Export aus Google Authenticator.
-// Reines Kotlin ohne Android, damit alles in Unit-Tests prüfbar ist.
+// RFC 4226 HOTP, RFC 6238 TOTP, otpauth-Links und Google-Authenticator-Export. Ohne Android, damit in Unit-Tests prüfbar.
 
 /**
- * Ein Konto. [icon]: "" = automatisch (Logo zum Anbieter, sonst Anfangsbuchstabe), "l:" = immer der Buchstabe,
- * "b:<slug>" = gewähltes Logo, "g:<Name>" = eingebautes Symbol, "t:<Text>" = Emoji oder bis zu 2 Zeichen,
- * "i:<Bild base64>" = eigenes Bild. [color]: Index in die Farbtafel, -1 = aus dem Namen.
+ * [icon]: "" = automatisch (Logo, sonst Anfangsbuchstabe), "l:" = Buchstabe, "b:<slug>" = Logo, "g:<Name>" = eingebautes
+ * Symbol, "t:<Text>" = Emoji oder bis zu 2 Zeichen, "i:<Bild base64>" = eigenes Bild. [color]: Farbtafel-Index, -1 = aus dem Namen.
  */
 data class Entry(
     val id: String = UUID.randomUUID().toString(),
     val issuer: String = "",
     val name: String = "",
-    /** Geheimnis in Base32 (Großbuchstaben, ohne Leerzeichen und „=“). */
+    /** Base32, Großbuchstaben, ohne Leerzeichen und „=“. */
     val secret: String,
     val hotp: Boolean = false,
     val algo: String = "SHA1",
@@ -36,13 +34,10 @@ data class Entry(
     val uses: Int = 0,
     val lastUsed: Long = 0,
 ) {
-    /** Geheimnis als Bytes, einmal je Eintrag ausgerechnet. */
     val key: ByteArray by lazy { Base32.decode(secret) }
 
-    /** Überschrift der Karte: Anbieter, sonst Kontoname. */
     val title get() = issuer.ifBlank { name }.ifBlank { "?" }
 
-    /** Unter der Überschrift: Kontoname, wenn es einen Anbieter gibt. */
     val sub get() = if (issuer.isBlank()) "" else name
 
     fun toJson(): JSONObject = JSONObject()
@@ -70,10 +65,9 @@ data class Entry(
 val ALGOS = listOf("SHA1", "SHA256", "SHA512")
 
 object Otp {
-    /** Zeitschritt für TOTP (Sekunden seit 1970 durch [period]). */
     fun step(nowMs: Long, period: Int) = Math.floorDiv(nowMs / 1000, period.toLong())
 
-    /** Sekundenbruchteil, der vom aktuellen Code noch übrig ist (1 = ganz neu, 0 = läuft ab). */
+    /** 1 = ganz neu, 0 = läuft ab. */
     fun remaining(nowMs: Long, period: Int): Float {
         val p = period * 1000L
         return 1f - (Math.floorMod(nowMs, p)).toFloat() / p
@@ -84,7 +78,7 @@ object Otp {
 
     fun hotp(secret: ByteArray, counter: Long, digits: Int, algo: String = "SHA1"): String {
         val mac = Mac.getInstance("Hmac$algo")
-        // Ein leeres Geheimnis lehnt SecretKeySpec ab; dann gibt es eben keinen sinnvollen Code
+        // SecretKeySpec lehnt ein leeres Geheimnis ab
         mac.init(SecretKeySpec(secret.takeIf { it.isNotEmpty() } ?: byteArrayOf(0), "Hmac$algo"))
         val h = mac.doFinal(ByteBuffer.allocate(8).putLong(counter).array())
         val o = h[h.size - 1].toInt() and 0x0f
@@ -96,7 +90,7 @@ object Otp {
         return (bin.toLong() % mod).toString().padStart(digits, '0')
     }
 
-    /** Code zum Lesen gruppiert: 123 456, 1234 5678, 12 345 678 (7 Stellen: 123 4567). */
+    /** 123 456, 1234 5678, 12 345 678 (7 Stellen: 123 4567). */
     fun group(code: String): String = when (code.length) {
         6 -> code.substring(0, 3) + " " + code.substring(3)
         7 -> code.substring(0, 3) + " " + code.substring(3)
@@ -143,7 +137,6 @@ object Base32 {
     fun valid(s: String) = runCatching { decode(s).size >= 5 }.getOrDefault(false)
 }
 
-/** otpauth://-Links (QR-Codes der Anbieter) und otpauth-migration:// (Export aus Google Authenticator). */
 object OtpUri {
     fun parse(text: String): List<Entry> {
         val s = text.trim()
@@ -189,8 +182,6 @@ object OtpUri {
         return sb.toString()
     }
 
-    // ---------------------------------------------------------------- Google Authenticator: Protobuf MigrationPayload
-
     private fun migration(s: String): List<Entry> {
         val data = query(s)["data"] ?: throw IllegalArgumentException("data")
         val bytes = Base64.getDecoder().decode(data.replace('-', '+').replace('_', '/').trim())
@@ -224,7 +215,7 @@ object OtpUri {
         )
     }
 
-    /** Kleinster Protobuf-Leser: nur was MigrationPayload braucht (Varint, Länge-präfixiert, Überspringen). */
+    /** Nur was MigrationPayload braucht: Varint, Länge-präfixiert, Überspringen. */
     private class Proto(val b: ByteArray) {
         var i = 0
         private var wire = 0

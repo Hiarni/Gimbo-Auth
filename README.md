@@ -8,11 +8,11 @@
 
 **Zwei-Faktor-Codes für Android: verschlüsselt, offline, ohne Konto.**
 
-Codes für GitHub, Google, Microsoft, Bank und alles mit „Authenticator-App“ · Sicherung lokal oder in deine Cloud · kostenlos, ohne Werbung und Tracking
+Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ · Sicherung lokal oder in deine Cloud · kostenlos, ohne Werbung und Tracking
 
-[Download](../../releases/latest) · [Sicher](#sicher) · [Sparsam](#sparsam) · [Funktionen](#funktionen) · [Sicherung](#sicherung-und-cloud) · [Einrichten](#einrichten) · [Bauen](#bauen) · [Änderungen](CHANGELOG.md)
+[Download](../../releases/latest) · [Schnellstart](#schnellstart) · [Funktionen](#funktionen) · [Was geht, was nicht](#was-geht-was-nicht) · [Darauf ist Verlass](#darauf-ist-verlass) · [Änderungen](CHANGELOG.md)
 
-<sub>Android ab 8 · Deutsch und Englisch · 4,4 MB</sub>
+<sub>Android ab 8 · Deutsch und Englisch · 4,7 MB</sub>
 
 </div>
 
@@ -20,87 +20,69 @@ Codes für GitHub, Google, Microsoft, Bank und alles mit „Authenticator-App“
 
 ## Highlights
 
-- **Dein Tresor geht nie ins Netz.** Codes entstehen offline auf dem Handy. Deine Schlüssel verlassen es nur als verschlüsselte Datei, die du selbst speicherst. Ins Internet geht die App nur für ihr eigenes Update (abschaltbar) und, wenn du es willst, für ein fehlendes Logo.
-- **Entsperren mit Fingerabdruck, Gesicht, PIN oder Passwort.** Zur PIN gibt der Fingerabdruck einen Schlüssel im Sicherheitschip frei, kein bloßes „ja/nein“. Oder ganz bequem die Handy-Sperre: entsperren wie das Handy selbst, auch mit Gesichtserkennung.
-- **Sicherung in die Cloud deiner Wahl.** Nach jeder Änderung automatisch in eine Datei in Drive, OneDrive, Nextcloud, Dropbox oder lokal, mit eigenem Passwort verschlüsselt.
-- **Schön und anpassbar.** Über 3.200 Logos eingebaut und automatisch erkannt (GitHub, Google, Steam …), ganz ohne Netz. Liste, kompakt oder Kacheln in drei Größen; eigene Farben, Symbole, Emojis oder Bilder; Gruppen, Anheften, Ziehen zum Anordnen.
-- **Null Akku im Hintergrund.** Kein Dienst, kein Autostart, keine Benachrichtigung. Läuft nur, solange du hinschaust.
-- **Updates mit einem Tipp, signiert.** Wie bei Gimbo Air direkt in der App, nur mit gültiger Gimbo-Signatur und passender Prüfsumme. Die Karte zeigt, was neu ist, der ganze Changelog steht in den Einstellungen. Die geladene Datei wird danach gelöscht.
+- **Dein Tresor geht nie ins Netz.** Codes entstehen offline auf dem Handy; die Schlüssel verlassen es nur als verschlüsselte Sicherung, die du selbst speicherst.
+- **Fingerabdruck, Gesicht, PIN oder Passwort.** Zur PIN gibt der Fingerabdruck einen Schlüssel im Sicherheitschip frei, kein bloßes „ja/nein“.
+- **Sicherung in deine Cloud.** Nach jeder Änderung automatisch in Drive, OneDrive, Nextcloud, Dropbox oder lokal, mit eigenem Passwort verschlüsselt.
+- **Über 3.200 Logos offline**, automatisch erkannt. Liste, kompakt oder Kacheln in drei Größen, eigene Farben, Symbole und Bilder.
+- **Null Akku im Hintergrund.** Kein Dienst, kein Autostart, keine Benachrichtigung.
+- **Signierte Updates mit einem Tipp**, samt Changelog in der App.
 
-## Sicher
+## Schnellstart
 
-| Schutz | Wie |
-|---|---|
-| **Verschlüsselt** | Alle Konten liegen AES-256-GCM-verschlüsselt auf dem Handy. Der Schlüssel dazu liegt nie offen, sondern im Android-Schlüsselspeicher (Sicherheitschip). |
-| **PIN oder Passwort** | Doppelt geschützt: aus der PIN wird mit PBKDF2 (120.000 Runden) ein Schlüssel, und der ist zusätzlich an den Sicherheitschip gebunden. Wer die Dateien kopiert, kann die PIN darum nicht am PC durchprobieren. Ab dem 5. Fehlversuch wächst die Wartezeit (30 s bis 15 min), auch Verstellen der Uhrzeit hilft nicht. |
-| **Fingerabdruck zur PIN** | Nur sichere Sensoren (Android-Klasse 3, auch sichere Gesichtserkennung wie bei neueren Pixel). Kommt am Handy ein neuer Fingerabdruck dazu, schaltet sich das Entsperren per Finger von selbst ab; die PIN bleibt als Ersatz. |
-| **Handy-Sperre** | Fingerabdruck, Gesicht (auch die einfache Gesichtserkennung vieler Handys) oder PIN/Muster des Handys. Schützt vor anderen am entsperrten Handy; am stärksten bleibt die eigene PIN mit Fingerabdruck. |
-| **Automatisch sperren** | Sofort beim Verlassen der App oder nach 30 s bis 15 min. Gesperrt sind Schlüssel und Codes aus der App entfernt. |
-| **Nichts sichtbar** | Keine Bildschirmfotos, und die App-Übersicht zeigt keine Codes (abschaltbar). Kopierte Codes sind als vertraulich markiert und verschwinden nach 60 s aus der Zwischenablage (warst du gerade in einer anderen App, beim Zurückkommen; was du dort kopiert hast, bleibt). Codes lassen sich verbergen, bis du tippst. Schutz gegen Overlays, die Tipps umlenken. |
-| **Kein Netz für deine Daten** | Konten, Schlüssel und Codes gehen nie ins Internet. Keine Android-Cloud-Sicherung, keine Google-Dienste, kein Tracking. QR-Codes erkennt die App selbst (ZXing), Bilder der Kamera werden nicht gespeichert. |
-| **Sichere Updates** | Nur über HTTPS von den GitHub-Releases. Installiert wird nur, was mit dem Gimbo-Schlüssel signiert ist und zur signierten Prüfsumme passt; Android lehnt außerdem jede APK mit fremder Signatur ab. So kann auch ein übernommenes GitHub-Konto kein falsches Update verteilen. |
-| **Logos aus dem Netz nur auf Wunsch** | Fehlt ein Logo, lädt die App es auf Knopfdruck (oder, wenn eingeschaltet, für neue Konten) direkt von der Website des Dienstes, ohne fremden Symbol-Dienst. Gespeichert wird es verschlüsselt im Tresor. |
-| **Sicherungen** | AES-256-GCM mit eigenem Sicherungs-Passwort (PBKDF2, 310.000 Runden, mindestens 8 Zeichen). Eine veränderte Datei wird erkannt und abgelehnt. |
+1. `Gimbo-Auth-….apk` aus [Releases](../../releases/latest) am Handy öffnen und installieren. Spätere Updates kommen direkt in der App.
+2. Beim ersten Start **PIN** (empfohlen), **Fingerabdruck oder Gesicht**, **Passwort** oder **ohne Sperre** wählen.
+3. Beim Dienst die Zwei-Faktor-Anmeldung einschalten, **+** › **QR-Code scannen**. Danach in den Einstellungen ein Sicherungs-Passwort festlegen und sichern.
 
-## Sparsam
+**Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* und den QR-Code scannen; alle Konten kommen auf einmal.
 
-Ein Authenticator braucht weder Netz noch Hintergrund: Der Code wird aus Uhrzeit und Schlüssel berechnet. Darum fragt Gimbo Auth gar nicht erst nach Akku-Ausnahmen, Autostart oder Benachrichtigungen. Nach Updates fragt die App nur beim Öffnen, höchstens alle 3 Stunden, mit einer einzigen kleinen Anfrage.
-
-- **Im Hintergrund: nichts.** Kein Dienst, kein Wecker, kein Autostart. Geschlossen verbraucht die App null Akku.
-- **Offen: nur das Nötige.** Die Codes werden einmal je 30 Sekunden berechnet, die Liste einmal je Sekunde aktualisiert. Nur die kleinen Ringe laufen flüssig mit, und auch die nur, solange die App im Vordergrund ist. Sind die Animationen am Handy aus (Akkusparmodus, Bedienungshilfen), tickt alles nur noch einmal je Sekunde.
-- **Kamera nur beim Scannen**, mit 720p statt voller Auflösung, und es wird immer nur das neueste Bild ausgewertet. Nach dem Treffer geht sie sofort aus.
-- **Klein:** 4,4 MB samt aller Logos. Die Logos werden nur bei Bedarf geladen, nicht alle beim Start.
+> Play Protect warnt: *Trotzdem installieren*. Gimbo Auth kommt nicht aus dem Play Store; die APK ist mit dem Gimbo-Schlüssel signiert.
 
 ## Funktionen
 
 | Bereich | Was es tut |
 |---|---|
-| **Hinzufügen** | QR-Code scannen (mit Licht), QR-Code aus einem Bild oder Bildschirmfoto, von Hand mit dem Schlüssel. Auch der Export aus Google Authenticator (alle Konten auf einmal) |
-| **Codes** | Zeit-Codes (TOTP) und Zähler-Codes (HOTP), SHA-1/256/512, 6 bis 8 Stellen, beliebige Dauer. Tippen kopiert. In den letzten 5 Sekunden wird der Code rot, und der nächste steht schon darunter |
-| **Übersicht** | Liste, kompakt oder Kacheln, jeweils klein, normal oder groß. Sortieren nach eigener Reihenfolge (Ziehen am Griff), A bis Z oder am häufigsten genutzt. Gruppen als Filter oben, Suche nach Anbieter, Konto oder Gruppe, wichtige Konten oben anheften |
-| **Aussehen je Konto** | Logo automatisch passend zum Anbieter oder selbst gesucht (über 3.200 Marken, offline, Markenfarbe als Hintergrund). Fehlt eines (z. B. Microsoft, Amazon, Banken): mit einem Tipp von der Website des Dienstes laden, oder 12 Farben, 18 Symbole, Emoji oder bis zu 2 Zeichen, eigenes Bild als Datei (PNG, JPG, WebP, ICO, GIF aus Downloads, Cloud oder Galerie, ohne Speicher-Berechtigung). Vorschau mit dem echten Code beim Bearbeiten |
-| **Darstellung** | Hell, dunkel oder wie das Handy. Kontoname zeigen oder nicht, Codes verbergen, nächsten Code zeigen |
-| **Sicherung** | Jetzt sichern oder automatisch nach jeder Änderung, lokal oder in eine Cloud-App. Wiederherstellen ohne Doppelte |
-| **Import** | Gimbo-Auth-Sicherung, Google Authenticator (QR-Export), otpauth-Listen aus Aegis, 2FAS, Bitwarden und anderen |
-| **Berechtigungen** | Kamera erst beim ersten Scannen mit Erklärung (nach „Nicht mehr fragen“ führt ein Knopf direkt in die Einstellungen). „Apps installieren“ erst beim ersten Update. Kein Zugriff auf Speicher, Kontakte oder Standort |
+| **Hinzufügen** | QR-Code per Kamera oder aus einem Bild, Schlüssel von Hand, Export aus Google Authenticator |
+| **Codes** | TOTP und HOTP, SHA-1/256/512, 6 bis 10 Stellen; Tippen kopiert, kurz vor Ablauf steht der nächste Code darunter |
+| **Übersicht** | Liste, kompakt oder Kacheln in drei Größen; eigene Reihenfolge, A–Z oder häufig genutzt; Gruppen, Suche, Anheften |
+| **Aussehen** | Logo automatisch, gesucht oder von der Website des Dienstes; sonst Farbe, Symbol, Emoji oder eigenes Bild |
+| **Sperre** | PIN, Passwort, Fingerabdruck oder Handy-Sperre (auch Gesicht); sperrt sofort oder nach bis zu 15 Minuten |
+| **Sicherung** | Jetzt oder nach jeder Änderung, lokal oder in jede Cloud-App; Wiederherstellen ohne Doppelte |
+| **Import** | Gimbo-Auth-Sicherung, Google Authenticator, otpauth-Listen aus Aegis, 2FAS, Bitwarden |
 
-## Sicherung und Cloud
+## Was geht, was nicht
 
-1. **Einstellungen › Sicherungs-Passwort** festlegen. Gut merken: ohne dieses Passwort lässt sich keine Sicherung öffnen, auch nicht von uns.
-2. **Jetzt sichern** speichert eine `.gimboauth`-Datei. Im Auswahlfenster stehen neben dem Handyspeicher alle Cloud-Apps, die Android-Speicherzugriff anbieten (Google Drive, OneDrive, Nextcloud, Dropbox …).
-3. **Automatisch sichern** wählt einmal eine Datei aus, danach schreibt Gimbo Auth jede Änderung von selbst hinein (gesammelt nach 2 Sekunden). Das Hochladen erledigt die Cloud-App. Bloßes Kopieren eines Codes löst keine Sicherung aus.
-4. **Wiederherstellen** lädt eine Sicherung oder einen Export und fügt nur hinzu, was noch fehlt.
+- **Geht:** jeder Dienst, der einen QR-Code für eine „Authenticator-App“ anbietet.
+- **Geht nicht:** Bestätigen per Tipp (z. B. „Anmeldung genehmigen“ bei Microsoft) und Steam Guard; dafür braucht es die App des Anbieters.
+- **Sicherungs-Passwort vergessen** heißt Sicherung verloren. Die Android-Cloud-Sicherung ist bewusst aus: aufs neue Handy kommen die Konten nur über deine Sicherungsdatei.
+- **Die Handy-Sperre** schützt vor anderen am entsperrten Handy; am stärksten ist die eigene PIN mit Fingerabdruck.
+- **Eigene Bilder** als PNG, JPG, WebP, ICO oder GIF, nicht als SVG.
 
-So braucht Gimbo Auth selbst weder Internet noch Zugangsdaten zu deiner Cloud.
+## Darauf ist Verlass
 
-## Einrichten
+Deine Codes hängen nur an Uhrzeit und Schlüssel: Es gibt keinen Server, der ausfallen oder mitlesen kann.
 
-1. `Gimbo-Auth-….apk` aus [Releases](../../releases/latest) am Handy öffnen und installieren (beim ersten Mal das Installieren aus dieser Quelle erlauben). Spätere Updates kommen direkt in der App.
-2. Beim ersten Start **PIN** (empfohlen), **Fingerabdruck oder Gesicht** (Handy-Sperre), **Passwort** oder **ohne Sperre** wählen. Zur PIN lässt sich danach der **Fingerabdruck** einschalten.
-3. Beim Dienst die Zwei-Faktor-Anmeldung einschalten, **+** › **QR-Code scannen**, fertig. Danach unter Einstellungen ein Sicherungs-Passwort festlegen und eine Sicherung anlegen.
-
-**Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* wählen und den QR-Code mit Gimbo Auth scannen; alle Konten kommen auf einmal.
-
-> Warnt Play Protect: *Trotzdem installieren*. Gimbo Auth ist quelloffen und nicht über den Play Store verteilt. Die APK ist mit dem Gimbo-Schlüssel signiert, ihre SHA-256-Prüfsumme steht in den Release-Notizen, ebenfalls mit dem Gimbo-Schlüssel signiert.
+- Alle Konten AES-256-GCM-verschlüsselt, der Schlüssel im Sicherheitschip. Die PIN (PBKDF2, 120.000 Runden) ist zusätzlich an den Chip gebunden und lässt sich darum nicht am PC durchprobieren; ab dem 5. Fehlversuch wächst die Wartezeit.
+- Fingerabdruck nur über sichere Sensoren; kommt am Handy ein neuer dazu, schaltet sich das Entsperren per Finger ab.
+- Keine Bildschirmfotos; kopierte Codes sind als vertraulich markiert und nach 60 Sekunden wieder aus der Zwischenablage.
+- Sicherungen mit eigenem Passwort (PBKDF2, 310.000 Runden); eine veränderte Datei wird abgelehnt.
+- Updates werden nur installiert, wenn Gimbo-Signatur und Prüfsumme passen.
+- Die App spricht nur mit GitHub (Update-Suche, abschaltbar) und, wenn du ein Logo laden lässt, mit der Website dieses Dienstes. Konten, Schlüssel und Codes gehen nie ins Netz.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Auth"></p>
 
-## Lizenz und Rechtliches
+## Lizenz
 
-- **Lizenz:** Gimbo Auth steht unter der [MIT-Lizenz](LICENSE). Nutzen, ändern und weitergeben ist erlaubt, solange der Copyright-Hinweis erhalten bleibt. Die Software wird ohne Gewähr bereitgestellt.
-- **Drittanbieter:** AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (alle Apache-2.0). Logos aus [Simple Icons](https://simpleicons.org) (CC0); nur Logos ohne eigene Lizenzauflage sind enthalten.
-- **Datenschutz:** Keine Telemetrie, kein Konto. Deine Konten bleiben auf deinem Handy, außer den Sicherungen, die du selbst speicherst. Netzverbindungen gibt es nur zu GitHub (Update-Suche, abschaltbar) und zur Website eines Dienstes, wenn du dort ein Logo laden lässt.
-- **Markennamen und Logos** gehören ihren Inhabern. Sie dienen nur dazu, die eigenen Konten wiederzuerkennen, und bedeuten keine Verbindung zu oder Unterstützung durch die Marken.
+[MIT](LICENSE), ohne Gewähr. Enthält AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (Apache-2.0) und Logos von [Simple Icons](https://simpleicons.org) (CC0), deren Bedingungen gelten. Markennamen und Logos gehören ihren Inhabern und dienen nur zum Wiedererkennen der eigenen Konten. Nur für eigene Konten oder mit Erlaubnis verwenden.
 
 ## Bauen
 
-JDK 17 und Android SDK (Pfad in `android/local.properties`):
+JDK 21 oder neuer und Android SDK (Pfad in `android/local.properties`):
 
 ```powershell
 cd android; ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Ergebnis: `android/app/build/outputs/apk/release/app-release.apk`. Die README-Bilder entstehen mit `./gradlew :app:recordPaparazziDebug --tests '*PhoneShots*'`.
+README-Bilder: `./gradlew :app:recordPaparazziDebug --tests '*PhoneShots*'`.
 
 ---
 

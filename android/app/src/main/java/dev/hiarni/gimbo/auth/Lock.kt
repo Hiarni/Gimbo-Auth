@@ -41,9 +41,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Fingerabdruck über die Activity (BiometricPrompt braucht sie). [available]: sichere Biometrie für PIN/Passwort-Modus.
- * [phone]: das Handy hat eine Sperre (Fingerabdruck, Gesicht, PIN, Muster) für die Handy-Sperre; [phoneUnlock] öffnet
- * damit, [phoneConfirm] fragt einmal zur Bestätigung (beim Einschalten).
+ * BiometricPrompt braucht die Activity. [available]: sichere Biometrie für PIN/Passwort. [phone]: das Handy hat eine
+ * Sperre; [phoneUnlock] öffnet damit, [phoneConfirm] fragt beim Einschalten einmal nach.
  */
 class Bio(
     val available: Boolean,
@@ -54,9 +53,7 @@ class Bio(
     val phoneConfirm: (() -> Unit) -> Unit = {},
 )
 
-// ---------------------------------------------------------------- Ziffernfeld
-
-/** Punkte für die eingegebenen Ziffern und ein großes Ziffernfeld. [extra]: Knopf links unten (z. B. Fingerabdruck). */
+/** [extra]: Knopf links unten (z. B. Fingerabdruck). */
 @Composable
 fun PinPad(pin: String, onPin: (String) -> Unit, onOk: () -> Unit, okEnabled: Boolean, max: Int = 12) {
     val c = MaterialTheme.colorScheme
@@ -93,9 +90,6 @@ fun PinPad(pin: String, onPin: (String) -> Unit, onOk: () -> Unit, okEnabled: Bo
     }
 }
 
-// ---------------------------------------------------------------- Sperrbildschirm
-
-/** Sperrbildschirm der Handy-Sperre: fragt gleich nach Fingerabdruck, Gesicht oder Handy-PIN. */
 @Composable
 fun PhoneLockScreen(bio: Bio) {
     val c = MaterialTheme.colorScheme
@@ -125,7 +119,6 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
     var left by remember { mutableLongStateOf(Vault.waitLeft()) }
     val wait = (left + 999) / 1000
     LaunchedEffect(wait > 0) { while (Vault.waitLeft() > 0) { left = Vault.waitLeft(); delay(500) }; left = 0 }
-    // Fingerabdruck gleich beim Öffnen anbieten
     LaunchedEffect(Unit) { if (bioOn && bio.available && Vault.waitLeft() == 0L) bio.unlock() }
     val tryIt: () -> Unit = {
         if (!busy && wait == 0L) {
@@ -180,9 +173,7 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
 
 fun fmtWait(s: Long) = if (s >= 60) "%d:%02d min".format(s / 60, s % 60) else "$s s"
 
-// ---------------------------------------------------------------- PIN oder Passwort festlegen
-
-/** Zweimal eingeben lassen; [onDone] bekommt das Geheimnis (wird danach überschrieben). */
+/** Zweimal eingeben; [onDone] bekommt das Geheimnis, das danach überschrieben wird. */
 @Composable
 fun SetSecretScreen(type: Vault.Lock, onDone: (CharArray) -> Unit, onBack: () -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -227,9 +218,7 @@ fun SetSecretScreen(type: Vault.Lock, onDone: (CharArray) -> Unit, onBack: () ->
     }
 }
 
-// ---------------------------------------------------------------- Erster Start
-
-/** Willkommen und Schutz wählen. [onChoose]: Art der Sperre (None = ohne). */
+/** [onChoose]: Art der Sperre (None = ohne). */
 @Composable
 fun WelcomeScreen(phone: Boolean = true, onChoose: (Vault.Lock) -> Unit) = Centered({
     val c = MaterialTheme.colorScheme
@@ -250,13 +239,12 @@ fun WelcomeScreen(phone: Boolean = true, onChoose: (Vault.Lock) -> Unit) = Cente
     }
 }) {
     AuthButton(t("Mit PIN schützen", "Protect with PIN")) { onChoose(Vault.Lock.Pin) }
-    // Wie das Handy selbst: Fingerabdruck, Gesicht oder Handy-PIN (geht nur, wenn das Handy eine Sperre hat)
+    // Geht nur, wenn das Handy eine Sperre hat
     if (phone) AuthButton(t("Mit Fingerabdruck oder Gesicht", "With fingerprint or face"), primary = false) { onChoose(Vault.Lock.Device) }
     AuthButton(t("Mit Passwort schützen", "Protect with password"), primary = false) { onChoose(Vault.Lock.Password) }
     AuthButton(t("Ohne Sperre", "No lock"), primary = false) { onChoose(Vault.Lock.None) }
 }
 
-/** Nach dem Festlegen: Fingerabdruck anbieten. */
 @Composable
 fun BioOfferScreen(bio: Bio, onDone: () -> Unit) = Centered({
     Orb(Ic.Key, 64.dp)
@@ -266,7 +254,7 @@ fun BioOfferScreen(bio: Bio, onDone: () -> Unit) = Centered({
     AuthButton(t("Später", "Later"), primary = false, onClick = onDone)
 }
 
-/** Der Tresor lässt sich nicht lesen (z. B. Schlüsselspeicher zurückgesetzt): nichts überschreiben ohne Rückfrage. */
+/** Tresor unlesbar (z. B. Schlüsselspeicher zurückgesetzt): nichts überschreiben ohne Rückfrage. */
 @Composable
 fun BrokenScreen(onReset: () -> Unit) {
     var ask by remember { mutableStateOf(false) }

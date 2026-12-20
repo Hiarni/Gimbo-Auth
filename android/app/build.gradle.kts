@@ -1,4 +1,3 @@
-// Gimbo Auth: Authenticator für Android (TOTP/HOTP), verschlüsselt, ohne Internet-Berechtigung.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -16,13 +15,12 @@ android {
         applicationId = "dev.hiarni.gimbo.auth"
         minSdk = 26
         targetSdk = 35
-        versionName = "0.1.3"
+        versionName = "0.1.4"
         // Aus der Version berechnet (0.4.7 -> 407): Android installiert nur höhere Nummern
         versionCode = versionName!!.split('.').map(String::toInt).let { (a, b, c) -> a * 10000 + b * 100 + c }
     }
 
-    // Signatur wie in der Gimbo-Familie: Schlüssel nicht im Repo (lokal ~/.gradle/gradle.properties, bei GitHub als Secret).
-    // Ohne Schlüssel baut Gradle mit dem Debug-Schlüssel.
+    // Schlüssel nicht im Repo (lokal ~/.gradle/gradle.properties, bei GitHub als Secret); ohne ihn der Debug-Schlüssel.
     val gimboKey = providers.gradleProperty("gimboStoreFile").orNull
     signingConfigs {
         if (gimboKey != null) create("gimbo") {
@@ -71,7 +69,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    // Fingerabdruck (BiometricPrompt braucht eine FragmentActivity; Fragment passend zu activity 1.13)
+    // BiometricPrompt braucht eine FragmentActivity
     implementation("androidx.biometric:biometric:1.4.0")
     implementation("androidx.appcompat:appcompat:1.8.0") // Design für den Fingerabdruck-Dialog bis Android 9
     implementation("androidx.fragment:fragment-ktx:1.9.2")
@@ -101,7 +99,7 @@ tasks.withType<Test>().configureEach {
     testLogging { events("failed", "skipped"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
-// Changelog beider Sprachen als Asset, damit die App „Was ist neu“ zeigen kann (wie Gimbo Air)
+// Changelog beider Sprachen als Asset für „Was ist neu“
 abstract class ChangelogAssets : DefaultTask() {
     @get:InputFile abstract val de: RegularFileProperty
     @get:InputFile abstract val en: RegularFileProperty

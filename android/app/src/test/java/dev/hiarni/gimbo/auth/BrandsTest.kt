@@ -38,7 +38,7 @@ class BrandsTest {
     @Test fun normMatchesScript() {
         assertEquals("1and1", Brands.norm("1&1"))
         assertEquals("googleplus", Brands.norm("Google+"))
-        assertEquals("ao", Brands.norm("Äö")) // wie unicodedata NFKD in brands.py
+        assertEquals("ao", Brands.norm("Äö")) // wie NFKD im Erzeugungs-Skript
     }
 
     @Test fun entryIcons() {

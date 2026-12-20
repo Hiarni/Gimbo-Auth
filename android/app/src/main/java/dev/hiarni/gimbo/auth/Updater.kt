@@ -21,9 +21,7 @@ import java.util.Base64
 import java.net.HttpURLConnection
 import java.net.URL
 
-// App-Update von GitHub wie bei Gimbo Air (Updater.kt), dort aus Gimbo Launcher übernommen.
-// Läuft nur bei offener App (kein Hintergrunddienst) und lässt sich in den Einstellungen abschalten. Der Tresor geht nie
-// ins Netz: hier wird nur die Release-Liste gelesen und die signierte APK geladen.
+// Nur bei offener App und abschaltbar. Der Tresor geht nie ins Netz: nur Release-Liste lesen und signierte APK laden.
 
 /** [signed]: Die Prüfsumme [sha256] trägt eine gültige Gimbo-Signatur (gemeinsamer Schlüssel aller Gimbo-Apps). */
 data class UpdateInfo(val version: String, val url: String, val size: Long, val notes: List<String>, val sha256: String? = null, val signed: Boolean = false)
@@ -45,7 +43,7 @@ object Updater {
     private const val EVERY = 3 * 60 * 60 * 1000L
     private const val ACTION = "dev.hiarni.gimbo.auth.UPDATE"
 
-    /** Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie am PC und in Gimbo Wall. Nie austauschen: sonst nimmt die App kein Update mehr an. */
+    /** Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256). Nie austauschen: sonst nimmt die App kein Update mehr an. */
     const val KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=="
 
     var state by mutableStateOf<UpdateState>(UpdateState.Idle)
@@ -140,7 +138,7 @@ object Updater {
         }
         state = UpdateState.Installing(info)
         runCatching { commit(app, file) }.onFailure { state = UpdateState.Failed(t("Installation fehlgeschlagen", "Installation failed"), info) }
-        file.delete() // die geladene APK bleibt nicht liegen
+        file.delete()
     }
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -181,8 +179,8 @@ object Updater {
         sha != null && tag.isNotEmpty() && name.contains("-$tag", ignoreCase = true) && isSigned(body, name, sha, key)
 
     /**
-     * Am Ende der Release-Notizen steht ein versteckter Block, eine Zeile je Paket: „<Name> <Signatur base64>“, signiert über
-     * „<Name>\n<sha256 klein>“ (wie am PC). Die Signatur kommt aus .NET als r||s (64 Bytes), Java erwartet DER.
+     * Versteckter Block am Ende der Release-Notizen, eine Zeile je Paket: „<Name> <Signatur base64>“, signiert über
+     * „<Name>\n<sha256 klein>“. Die Signatur kommt aus .NET als r||s (64 Bytes), Java erwartet DER.
      */
     fun isSigned(notes: String?, name: String, sha: String, key: String = KEY): Boolean {
         val m = Regex("^${Regex.escape(name)} ([A-Za-z0-9+/]+={0,2})\\s*$", RegexOption.MULTILINE).find(notes ?: return false) ?: return false

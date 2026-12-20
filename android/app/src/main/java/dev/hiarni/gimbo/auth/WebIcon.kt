@@ -10,10 +10,8 @@ import java.net.URL
 import java.util.Locale
 
 /**
- * Symbol eines Dienstes direkt von dessen Website laden (für Dienste ohne eingebautes Logo, z. B. Microsoft oder die
- * eigene Bank). Kein fremder Symbol-Dienst dazwischen: Nur die Website selbst erfährt von der Anfrage. Nur https,
- * kleine Dateien, kurze Wartezeit. Das Ergebnis wird wie ein eigenes Bild verschlüsselt im Tresor gespeichert, danach
- * geht nichts mehr ins Netz.
+ * Symbol direkt von der Website des Dienstes: kein fremder Symbol-Dienst, nur die Website erfährt von der Anfrage.
+ * Nur https, kleine Dateien, kurze Wartezeit; danach liegt es verschlüsselt im Tresor.
  */
 object WebIcon {
     private val host = Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
@@ -21,10 +19,7 @@ object WebIcon {
     /** Namen, die nur im eigenen Netz gelten: dorthin geht nie eine Anfrage. */
     private val localTld = setOf("local", "lan", "home", "internal", "intranet", "corp", "localhost", "arpa", "box", "test", "invalid", "example")
 
-    /**
-     * Öffentliche Adresse aus der Eingabe: „https://www.Microsoft.com/de“ -> „www.microsoft.com“. null bei keiner Adresse,
-     * einer IP-Adresse oder einem Namen aus dem eigenen Netz (Schutz davor, dass ein fremder QR-Code Anfragen ins Heimnetz auslöst).
-     */
+    /** „https://www.Microsoft.com/de“ -> „www.microsoft.com“. null bei IP-Adressen und Namen aus dem eigenen Netz (ein fremder QR-Code soll keine Anfragen ins Heimnetz auslösen). */
     fun clean(input: String): String? {
         val s = input.trim().lowercase(Locale.ROOT).substringAfter("://").substringBefore('/').substringBefore('?').substringBefore(':')
         if (!host.matches(s)) return null
@@ -33,7 +28,7 @@ object WebIcon {
         return s
     }
 
-    /** „www.login.microsoft.com“ -> „microsoft.com“ (grob, „co.uk“ und Ähnliches mit drei Teilen). */
+    /** „www.login.microsoft.com“ -> „microsoft.com“ (grob: „co.uk“ und Ähnliches mit drei Teilen). */
     fun base(host: String): String {
         val p = host.split('.')
         val n = if (p.size >= 3 && p[p.size - 2].length <= 3 && p.last().length == 2) 3 else 2
@@ -49,10 +44,7 @@ object WebIcon {
         return if (n.length >= 3) "$n.com" else null
     }
 
-    /**
-     * Verweise auf Symbole im Kopf einer Seite, das beste zuerst (apple-touch-icon, dann nach Größe). SVG kann Android
-     * nicht lesen. Nur Verweise auf dieselbe Website (keine fremden Server, die sonst auch von der Anfrage erführen).
-     */
+    /** Bestes zuerst (apple-touch-icon, dann Größe). Ohne SVG (kann Android nicht lesen), nur dieselbe Website. */
     fun links(html: String, page: URL): List<URL> {
         val site = base(page.host)
         val found = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE).findAll(html).mapNotNull { m ->
@@ -71,10 +63,7 @@ object WebIcon {
         return found.sortedWith(compareByDescending<Triple<URL, Boolean, Int>> { it.second }.thenByDescending { it.third }).map { it.first }.distinct()
     }
 
-    /**
-     * Laden (blockiert, im Hintergrund aufrufen), insgesamt höchstens 15 s. Nimmt das erste Bild ab 48 px, sonst das
-     * größte gefundene ab 16 px.
-     */
+    /** Blockiert, höchstens 15 s insgesamt. Erstes Bild ab 48 px, sonst das größte ab 16 px. */
     fun fetch(domain: String): Bitmap? {
         val site = clean(domain) ?: return null
         val deadline = System.nanoTime() + 15_000_000_000L
@@ -94,10 +83,7 @@ object WebIcon {
         return best
     }
 
-    /**
-     * Erst nur die Maße lesen: Eine kleine Datei kann ein riesiges Bild beschreiben (Speicherbombe). Über 4096 px wird
-     * abgelehnt, sonst auf höchstens rund 256 px verkleinert geladen.
-     */
+    /** Erst nur die Maße lesen (Speicherbombe): über 4096 px abgelehnt, sonst auf rund 256 px verkleinert. */
     fun decode(bytes: ByteArray): Bitmap? = runCatching {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)

@@ -3,7 +3,6 @@ package dev.hiarni.gimbo.auth
 import android.content.Context
 import java.util.Locale
 
-/** Eine Version aus dem eingebauten Changelog: Hauptpunkte und Fehlerbehebungen (wie Gimbo Air). */
 data class ChangelogEntry(val version: String, val points: List<String>, val fixes: List<String>)
 
 object Changelog {

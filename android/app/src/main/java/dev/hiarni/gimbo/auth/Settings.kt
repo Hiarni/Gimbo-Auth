@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.padding
 
-/** Was die Einstellungen von der Activity brauchen (Dateiwahl, Fingerabdruck). */
 class SettingsActions(
     val setLock: (Vault.Lock) -> Unit,
     val bio: Bio,
@@ -35,9 +34,7 @@ class SettingsActions(
     val chooseAutoBackup: () -> Unit,
     val restore: () -> Unit,
     val version: String,
-    /** Nach Updates suchen, oder ein gefundenes installieren. */
     val update: () -> Unit = {},
-    /** Eingebauter Changelog, neueste Version zuerst. */
     val changelog: List<ChangelogEntry> = emptyList(),
 )
 
@@ -71,7 +68,6 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                     Vault.Lock.None -> t("Aus · wer das Handy hat, sieht die Codes", "Off · whoever has the phone sees the codes")
                 },
                 warn = Vault.lock == Vault.Lock.None || (Vault.lock == Vault.Lock.Device && !a.bio.phone),
-                // PIN/Passwort ändern: neu festlegen (zweimal eingeben)
                 action = if (Vault.lock == Vault.Lock.Pin || Vault.lock == Vault.Lock.Password) t("Ändern", "Change") else null,
                 onClick = { a.setLock(Vault.lock) },
                 below = {
@@ -85,7 +81,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 },
             )
             when (Vault.lock) {
-                // Ohne Sperre: Fingerabdruck/Gesicht schaltet direkt die Handy-Sperre ein
+                // Ohne Sperre schaltet Fingerabdruck/Gesicht direkt die Handy-Sperre ein
                 Vault.Lock.None -> SettingRow(
                     Ic.Key, t("Fingerabdruck oder Gesicht", "Fingerprint or face"),
                     if (a.bio.phone) t("Entsperren wie dein Handy: Finger, Gesicht oder Handy-PIN", "Unlock like your phone: finger, face or phone PIN")
@@ -190,7 +186,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 Ic.Refresh, t("Automatisch nach Updates suchen", "Check for updates automatically"),
                 t("Beim Öffnen, höchstens alle 3 Stunden. Fragt nur GitHub, kein Hintergrund.", "When opening, at most every 3 hours. Only asks GitHub, nothing in the background."),
             ) { AuthSwitch(s.updates) { on -> Vault.editSettings { it.copy(updates = on) } } }
-            // Was das Update bringt (aus den Release-Notizen), darunter der eingebaute Changelog (wie Gimbo Air)
+            // Was das Update bringt (aus den Release-Notizen), darunter der eingebaute Changelog
             info?.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
                 Card(Modifier.padding(horizontal = 16.dp)) {
                     Column {
@@ -223,7 +219,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
     if (askPassword) BackupPasswordDialog(change = Vault.hasBackupKey) { askPassword = false }
 }
 
-/** Sicherungs-Passwort festlegen oder ändern (zweimal, mindestens 8 Zeichen, weil die Datei das Handy verlässt). */
+/** Mindestens 8 Zeichen, weil die Datei das Handy verlässt. */
 @Composable
 fun BackupPasswordDialog(change: Boolean, onClose: () -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -258,7 +254,6 @@ fun BackupPasswordDialog(change: Boolean, onClose: () -> Unit) {
     )
 }
 
-/** Passwort einer Sicherung beim Laden abfragen. */
 @Composable
 fun RestorePasswordDialog(wrong: Boolean, busy: Boolean, onOk: (CharArray) -> Unit, onCancel: () -> Unit) {
     val c = MaterialTheme.colorScheme
