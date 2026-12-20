@@ -1,0 +1,214 @@
+package dev.hiarni.gimbo.auth
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.layout.padding
+
+/** Was die Einstellungen von der Activity brauchen (Dateiwahl, Fingerabdruck). */
+class SettingsActions(
+    val setLock: (Vault.Lock) -> Unit,
+    val bio: Bio,
+    val backupNow: () -> Unit,
+    val chooseAutoBackup: () -> Unit,
+    val restore: () -> Unit,
+    val version: String,
+)
+
+private val LOCK_TIMES = listOf(0, 30, 60, 300, 900)
+
+private fun lockTimeText(s: Int) = when (s) {
+    0 -> t("sofort", "right away")
+    in 1..59 -> t("nach $s Sekunden", "after $s seconds")
+    60 -> t("nach 1 Minute", "after 1 minute")
+    else -> t("nach ${s / 60} Minuten", "after ${s / 60} minutes")
+}
+
+@Composable
+fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
+    val s = Vault.settings
+    var askNoLock by remember { mutableStateOf(false) }
+    var askPassword by remember { mutableStateOf(false) }
+    var askAutoOff by remember { mutableStateOf(false) }
+    val uri = LocalUriHandler.current
+    Column(Modifier.fillMaxSize()) {
+        Header(t("Einstellungen", "Settings"), onBack)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GroupTitle(t("Sicherheit", "Security"))
+            SettingRow(
+                Ic.Lock, t("Sperre", "Lock"),
+                when (Vault.lock) {
+                    Vault.Lock.Pin -> t("PIN · Codes nur nach Entsperren", "PIN · codes only after unlocking")
+                    Vault.Lock.Password -> t("Passwort · Codes nur nach Entsperren", "Password · codes only after unlocking")
+                    Vault.Lock.None -> t("Aus · wer das Handy hat, sieht die Codes", "Off · whoever has the phone sees the codes")
+                },
+                warn = Vault.lock == Vault.Lock.None,
+                below = {
+                    Choice(listOf(t("Aus", "Off"), "PIN", t("Passwort", "Password")), Vault.lock.ordinal) { i ->
+                        val l = Vault.Lock.entries[i]
+                        if (l == Vault.Lock.None) { if (Vault.lock != Vault.Lock.None) askNoLock = true } else a.setLock(l)
+                    }
+                },
+            )
+            if (Vault.lock != Vault.Lock.None) {
+                SettingRow(
+                    Ic.Key, t("Fingerabdruck", "Fingerprint"),
+                    if (a.bio.available) t("Entsperren mit dem Finger, die PIN bleibt als Ersatz", "Unlock with your finger, the PIN stays as a fallback")
+                    else t("Am Handy ist kein sicherer Fingerabdruck eingerichtet", "No secure fingerprint is set up on this phone"),
+                ) { AuthSwitch(Vault.bio, enabled = a.bio.available) { on -> if (on) a.bio.enroll { } else Vault.bioOff() } }
+                SettingRow(Ic.Restore, t("Automatisch sperren", "Lock automatically"), t("Im Hintergrund ${lockTimeText(s.autoLock)}", "In the background ${lockTimeText(s.autoLock)}"), below = {
+                    val i = LOCK_TIMES.indexOf(s.autoLock).coerceAtLeast(0)
+                    Choice(listOf(t("Sofort", "Now"), "30 s", "1 min", "5 min", "15 min"), i) { n -> Vault.editSettings { it.copy(autoLock = LOCK_TIMES[n]) } }
+                })
+            }
+            SettingRow(Ic.Camera, t("Bildschirmfotos erlauben", "Allow screenshots"), t("Aus: keine Bildschirmfotos, und die App-Übersicht zeigt keine Codes", "Off: no screenshots, and the recent apps view shows no codes")) {
+                AuthSwitch(s.shots) { on -> Vault.editSettings { it.copy(shots = on) } }
+            }
+
+            GroupTitle(t("Darstellung", "Appearance"))
+            SettingRow(Ic.Palette, t("Design", "Theme"), t("Hell, dunkel oder wie das Handy", "Light, dark or like the phone"), below = {
+                Choice(listOf(t("System", "System"), t("Hell", "Light"), t("Dunkel", "Dark")), s.theme) { n -> Vault.editSettings { it.copy(theme = n) } }
+            })
+            SettingRow(Ic.Eye, t("Codes verbergen", "Hide codes"), t("Erst nach einem Tipp zeigen, ein zweiter kopiert", "Show only after a tap, a second one copies")) {
+                AuthSwitch(s.hide) { on -> Vault.editSettings { it.copy(hide = on) } }
+            }
+            SettingRow(Ic.Refresh, t("Nächsten Code zeigen", "Show next code"), t("In den letzten 5 Sekunden steht der folgende Code schon darunter", "In the last 5 seconds the following code already shows below")) {
+                AuthSwitch(s.next) { on -> Vault.editSettings { it.copy(next = on) } }
+            }
+            SettingRow(Ic.Mail, t("Kontoname zeigen", "Show account name"), t("Unter dem Anbieter, z. B. die E-Mail-Adresse", "Below the service, e.g. the email address")) {
+                AuthSwitch(s.showName) { on -> Vault.editSettings { it.copy(showName = on) } }
+            }
+
+            GroupTitle(t("Sicherung", "Backup"))
+            SettingRow(
+                Ic.Key, t("Sicherungs-Passwort", "Backup password"),
+                if (Vault.hasBackupKey) t("Festgelegt · damit lässt sich jede Sicherung öffnen", "Set · it opens every backup")
+                else t("Nötig für Sicherungen; ohne es lässt sich keine Sicherung öffnen", "Needed for backups; without it no backup can be opened"),
+                if (Vault.hasBackupKey) t("Ändern", "Change") else t("Festlegen", "Set"), { askPassword = true },
+            )
+            SettingRow(
+                Ic.Backup, t("Jetzt sichern", "Back up now"),
+                t("Verschlüsselte Datei auf dem Handy, USB oder in Drive, OneDrive, Nextcloud …", "Encrypted file on the phone, USB or in Drive, OneDrive, Nextcloud …"),
+                t("Sichern", "Back up"), { if (Vault.hasBackupKey) a.backupNow() else askPassword = true },
+            )
+            SettingRow(
+                Ic.Cloud, t("Automatisch sichern", "Back up automatically"),
+                when {
+                    s.backupUri.isBlank() -> t("Aus · nach jeder Änderung in eine Datei deiner Wahl, auch in der Cloud", "Off · after every change into a file of your choice, also in the cloud")
+                    s.backupError -> t("Letzter Versuch fehlgeschlagen · Ziel neu wählen", "Last attempt failed · choose the target again")
+                    s.backupAt > 0 -> t("An · zuletzt ${fmtWhen(s.backupAt)}", "On · last ${fmtWhen(s.backupAt)}")
+                    else -> t("An · sichert bei der nächsten Änderung", "On · backs up at the next change")
+                },
+                warn = s.backupError,
+                action = if (s.backupUri.isNotBlank()) t("Ziel", "Target") else null, onClick = { if (Vault.hasBackupKey) a.chooseAutoBackup() else askPassword = true },
+            ) {
+                AuthSwitch(s.backupUri.isNotBlank()) { on ->
+                    if (!on) askAutoOff = true else if (Vault.hasBackupKey) a.chooseAutoBackup() else askPassword = true
+                }
+            }
+            SettingRow(
+                Ic.Restore, t("Wiederherstellen oder importieren", "Restore or import"),
+                t("Gimbo-Auth-Sicherung oder otpauth-Liste (Aegis, 2FAS, Bitwarden …); Vorhandenes bleibt", "Gimbo Auth backup or otpauth list (Aegis, 2FAS, Bitwarden …); existing entries stay"),
+                t("Öffnen", "Open"), a.restore,
+            )
+
+            GroupTitle(t("Über", "About"))
+            SettingRow(
+                Ic.Info, "Gimbo Auth ${a.version}",
+                t("Quelloffen (MIT) · keine Internet-Berechtigung, keine Werbung, kein Tracking", "Open source (MIT) · no internet permission, no ads, no tracking"),
+                "GitHub", { uri.openUri("https://github.com/Hiarni/Gimbo-Auth") },
+            )
+        }
+    }
+    if (askNoLock) Confirm(
+        t("Sperre ausschalten?", "Turn off the lock?"),
+        t("Dann sieht jeder, der dein entsperrtes Handy in der Hand hat, alle Codes. Verschlüsselt bleibt der Tresor trotzdem.",
+            "Then anyone holding your unlocked phone sees all codes. The vault stays encrypted anyway."),
+        t("Ausschalten", "Turn off"), { askNoLock = false; a.setLock(Vault.Lock.None) },
+    ) { askNoLock = false }
+    if (askAutoOff) Confirm(
+        t("Automatisch sichern aus?", "Turn off automatic backup?"),
+        t("Die zuletzt geschriebene Datei bleibt, wird aber nicht mehr aktualisiert.", "The last written file stays but is no longer updated."),
+        t("Ausschalten", "Turn off"), { askAutoOff = false; Vault.editSettings { it.copy(backupUri = "", backupAt = 0, backupError = false) } },
+    ) { askAutoOff = false }
+    if (askPassword) BackupPasswordDialog(change = Vault.hasBackupKey) { askPassword = false }
+}
+
+/** Sicherungs-Passwort festlegen oder ändern (zweimal, mindestens 8 Zeichen, weil die Datei das Handy verlässt). */
+@Composable
+fun BackupPasswordDialog(change: Boolean, onClose: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    var p1 by remember { mutableStateOf("") }
+    var p2 by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val ok = p1.length >= 8 && p1 == p2
+    AlertDialog(
+        onDismissRequest = { if (!busy) onClose() },
+        shape = RoundedCornerShape(28.dp), containerColor = c.surface,
+        title = { Text(if (change) t("Sicherungs-Passwort ändern", "Change backup password") else t("Sicherungs-Passwort", "Backup password"), fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    t("Verschlüsselt jede Sicherung. Merk es dir gut: ohne dieses Passwort lässt sich keine Sicherung öffnen, auch nicht von uns.",
+                        "Encrypts every backup. Remember it well: without this password no backup can be opened, not even by us.") +
+                        if (change) t(" Ältere Sicherungen brauchen weiter das alte Passwort.", " Older backups still need the old password.") else "",
+                    fontSize = 13.sp, color = c.onSurfaceVariant,
+                )
+                Field(p1, { p1 = it }, t("Passwort (mind. 8 Zeichen)", "Password (min. 8 characters)"), secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password))
+                Field(p2, { p2 = it }, t("Wiederholen", "Repeat"), secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    error = if (p2.isNotEmpty() && p1 != p2) t("Nicht gleich", "Doesn't match") else null)
+                if (busy) { Spacer(Modifier.height(4.dp)); CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
+            }
+        },
+        confirmButton = {
+            TextButton({ busy = true; Vault.setBackupPassword(p1.toCharArray()) { onClose() } }, enabled = ok && !busy) {
+                Text(t("Festlegen", "Set"), color = if (ok) MaterialTheme.colorScheme.primary else c.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { TextButton(onClose, enabled = !busy) { Text(t("Abbrechen", "Cancel"), color = c.onSurface) } },
+    )
+}
+
+/** Passwort einer Sicherung beim Laden abfragen. */
+@Composable
+fun RestorePasswordDialog(wrong: Boolean, busy: Boolean, onOk: (CharArray) -> Unit, onCancel: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    var p by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onCancel() },
+        shape = RoundedCornerShape(28.dp), containerColor = c.surface,
+        title = { Text(t("Sicherung öffnen", "Open backup"), fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("Das Sicherungs-Passwort von damals eingeben.", "Enter the backup password used back then."), fontSize = 13.sp, color = c.onSurfaceVariant)
+                Field(p, { p = it }, t("Sicherungs-Passwort", "Backup password"), secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    error = if (wrong) t("Falsches Passwort oder beschädigte Datei", "Wrong password or damaged file") else null, onDone = { if (p.isNotEmpty() && !busy) onOk(p.toCharArray()) })
+                if (busy) CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        confirmButton = { TextButton({ onOk(p.toCharArray()) }, enabled = p.isNotEmpty() && !busy) { Text(t("Öffnen", "Open"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onCancel, enabled = !busy) { Text(t("Abbrechen", "Cancel"), color = c.onSurface) } },
+    )
+}
