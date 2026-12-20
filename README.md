@@ -77,7 +77,7 @@ Deine Codes hängen nur an Uhrzeit und Schlüssel: Es gibt keinen Server, der au
 
 ## Lizenz
 
-[GPL-3.0](LICENSE), ohne Gewähr: Wer Gimbo Auth verändert weitergibt, muss den Quellcode unter derselben Lizenz offenlegen. Versionen bis 0.1.4 stehen unter MIT. Enthält AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (Apache-2.0) und Logos von [Simple Icons](https://simpleicons.org) (CC0), deren Bedingungen gelten. Markennamen und Logos gehören ihren Inhabern und dienen nur zum Wiedererkennen der eigenen Konten. Nur für eigene Konten oder mit Erlaubnis verwenden.
+[GPL-3.0](LICENSE), ohne Gewähr: Wer Gimbo Auth verändert weitergibt, muss den Quellcode unter derselben Lizenz offenlegen. Enthält AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (Apache-2.0) und Logos von [Simple Icons](https://simpleicons.org) (CC0), deren Bedingungen gelten. Markennamen und Logos gehören ihren Inhabern und dienen nur zum Wiedererkennen der eigenen Konten. Nur für eigene Konten oder mit Erlaubnis verwenden.
 
 ## Bauen
 

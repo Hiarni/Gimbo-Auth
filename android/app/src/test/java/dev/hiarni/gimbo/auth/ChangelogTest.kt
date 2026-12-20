@@ -7,7 +7,7 @@ import java.io.File
 class ChangelogTest {
     @Test fun echterChangelog() {
         val all = Changelog.parse(File("../../CHANGELOG.md").readText())
-        assertEquals("0.1.5", all.first().version)
+        assertEquals("0.1.6", all.first().version)
         assertEquals("0.1.0", all.last().version)
         assertEquals(2, all.first().points.size)
         assertEquals(0, all.first().fixes.size)

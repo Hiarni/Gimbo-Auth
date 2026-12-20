@@ -12,9 +12,9 @@
 
 </div>
 
-## 0.1.5
+## 0.1.6
 
-- Gimbo Auth steht ab jetzt unter der GPL-3.0 statt MIT: Veränderte Fassungen dürfen nur mit offenem Quellcode weitergegeben werden
+- Gimbo Auth steht ab jetzt unter der GPL-3.0: Veränderte Fassungen dürfen nur mit offenem Quellcode weitergegeben werden
 - Neue Seite „Open-Source-Lizenzen“ in den Einstellungen, mit allen enthaltenen Bibliotheken und den vollen Lizenztexten, auch offline
 
 ## 0.1.4

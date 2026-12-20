@@ -57,8 +57,8 @@ fun LicensesScreen(onBack: () -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Card(Modifier.padding(horizontal = 16.dp)) {
                 Text(
-                    t("Gimbo Auth ist freie Software unter der GNU General Public License 3.0: Du darfst es nutzen, ändern und weitergeben, veränderte Fassungen aber nur mit Quellcode unter derselben Lizenz. Ohne Gewähr. Versionen bis 0.1.4 stehen unter MIT.",
-                        "Gimbo Auth is free software under the GNU General Public License 3.0: you may use, change and share it, but modified versions only with source code under the same license. No warranty. Versions up to 0.1.4 are under MIT."),
+                    t("Gimbo Auth ist freie Software unter der GNU General Public License 3.0: Du darfst es nutzen, ändern und weitergeben, veränderte Fassungen aber nur mit Quellcode unter derselben Lizenz. Ohne Gewähr.",
+                        "Gimbo Auth is free software under the GNU General Public License 3.0: you may use, change and share it, but modified versions only with source code under the same license. No warranty."),
                     fontSize = 13.sp, color = c.onSurfaceVariant, lineHeight = 18.sp,
                 )
             }

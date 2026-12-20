@@ -77,7 +77,7 @@ Your codes depend only on the time and the key: there is no server that could fa
 
 ## License
 
-[GPL-3.0](LICENSE), without warranty: anyone who passes on a modified Gimbo Auth must publish the source under the same license. Versions up to 0.1.4 are under MIT. Includes AndroidX, Jetpack Compose and CameraX by Google and ZXing (Apache-2.0) and logos from [Simple Icons](https://simpleicons.org) (CC0), whose terms apply. Brand names and logos belong to their owners and are only there to recognize your own accounts. Use only for your own accounts or with permission.
+[GPL-3.0](LICENSE), without warranty: anyone who passes on a modified Gimbo Auth must publish the source under the same license. Includes AndroidX, Jetpack Compose and CameraX by Google and ZXing (Apache-2.0) and logos from [Simple Icons](https://simpleicons.org) (CC0), whose terms apply. Brand names and logos belong to their owners and are only there to recognize your own accounts. Use only for your own accounts or with permission.
 
 ## Build
 
