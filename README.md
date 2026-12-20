@@ -21,7 +21,7 @@ Codes für GitHub, Google, Microsoft, Bank und alles mit „Authenticator-App“
 ## Highlights
 
 - **Dein Tresor geht nie ins Netz.** Codes entstehen offline auf dem Handy. Deine Schlüssel verlassen es nur als verschlüsselte Datei, die du selbst speicherst. Ins Internet geht die App nur für ihr eigenes Update (abschaltbar) und, wenn du es willst, für ein fehlendes Logo.
-- **Entsperren mit Fingerabdruck, PIN oder Passwort.** Der Fingerabdruck gibt einen Schlüssel im Sicherheitschip des Handys frei, kein bloßes „ja/nein“.
+- **Entsperren mit Fingerabdruck, Gesicht, PIN oder Passwort.** Zur PIN gibt der Fingerabdruck einen Schlüssel im Sicherheitschip frei, kein bloßes „ja/nein“. Oder ganz bequem die Handy-Sperre: entsperren wie das Handy selbst, auch mit Gesichtserkennung.
 - **Sicherung in die Cloud deiner Wahl.** Nach jeder Änderung automatisch in eine Datei in Drive, OneDrive, Nextcloud, Dropbox oder lokal, mit eigenem Passwort verschlüsselt.
 - **Schön und anpassbar.** Über 3.200 Logos eingebaut und automatisch erkannt (GitHub, Google, Steam …), ganz ohne Netz. Liste, kompakt oder Kacheln in drei Größen; eigene Farben, Symbole, Emojis oder Bilder; Gruppen, Anheften, Ziehen zum Anordnen.
 - **Null Akku im Hintergrund.** Kein Dienst, kein Autostart, keine Benachrichtigung. Läuft nur, solange du hinschaust.
@@ -33,7 +33,8 @@ Codes für GitHub, Google, Microsoft, Bank und alles mit „Authenticator-App“
 |---|---|
 | **Verschlüsselt** | Alle Konten liegen AES-256-GCM-verschlüsselt auf dem Handy. Der Schlüssel dazu liegt nie offen, sondern im Android-Schlüsselspeicher (Sicherheitschip). |
 | **PIN oder Passwort** | Doppelt geschützt: aus der PIN wird mit PBKDF2 (120.000 Runden) ein Schlüssel, und der ist zusätzlich an den Sicherheitschip gebunden. Wer die Dateien kopiert, kann die PIN darum nicht am PC durchprobieren. Ab dem 5. Fehlversuch wächst die Wartezeit (30 s bis 15 min), auch Verstellen der Uhrzeit hilft nicht. |
-| **Fingerabdruck** | Nur sichere Fingerabdrucksensoren (Android-Klasse 3). Kommt am Handy ein neuer Fingerabdruck dazu, schaltet sich das Entsperren per Finger von selbst ab; die PIN bleibt als Ersatz. |
+| **Fingerabdruck zur PIN** | Nur sichere Sensoren (Android-Klasse 3, auch sichere Gesichtserkennung wie bei neueren Pixel). Kommt am Handy ein neuer Fingerabdruck dazu, schaltet sich das Entsperren per Finger von selbst ab; die PIN bleibt als Ersatz. |
+| **Handy-Sperre** | Fingerabdruck, Gesicht (auch die einfache Gesichtserkennung vieler Handys) oder PIN/Muster des Handys. Schützt vor anderen am entsperrten Handy; am stärksten bleibt die eigene PIN mit Fingerabdruck. |
 | **Automatisch sperren** | Sofort beim Verlassen der App oder nach 30 s bis 15 min. Gesperrt sind Schlüssel und Codes aus der App entfernt. |
 | **Nichts sichtbar** | Keine Bildschirmfotos, und die App-Übersicht zeigt keine Codes (abschaltbar). Kopierte Codes sind als vertraulich markiert und nach 60 s wieder aus der Zwischenablage. Codes lassen sich verbergen, bis du tippst. Schutz gegen Overlays, die Tipps umlenken. |
 | **Kein Netz für deine Daten** | Konten, Schlüssel und Codes gehen nie ins Internet. Keine Android-Cloud-Sicherung, keine Google-Dienste, kein Tracking. QR-Codes erkennt die App selbst (ZXing), Bilder der Kamera werden nicht gespeichert. |
@@ -75,7 +76,7 @@ So braucht Gimbo Auth selbst weder Internet noch Zugangsdaten zu deiner Cloud.
 ## Einrichten
 
 1. `Gimbo-Auth-….apk` aus [Releases](../../releases/latest) am Handy öffnen und installieren (beim ersten Mal das Installieren aus dieser Quelle erlauben). Spätere Updates kommen direkt in der App.
-2. Beim ersten Start **PIN** (empfohlen), **Passwort** oder **ohne Sperre** wählen, danach auf Wunsch den **Fingerabdruck** einschalten.
+2. Beim ersten Start **PIN** (empfohlen), **Fingerabdruck oder Gesicht** (Handy-Sperre), **Passwort** oder **ohne Sperre** wählen. Zur PIN lässt sich danach der **Fingerabdruck** einschalten.
 3. Beim Dienst die Zwei-Faktor-Anmeldung einschalten, **+** › **QR-Code scannen**, fertig. Danach unter Einstellungen ein Sicherungs-Passwort festlegen und eine Sicherung anlegen.
 
 **Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* wählen und den QR-Code mit Gimbo Auth scannen; alle Konten kommen auf einmal.

@@ -33,9 +33,19 @@ import javax.crypto.spec.GCMParameterSpec
  * Der DEK liegt nie offen: ohne Sperre im Android-Schlüsselspeicher verpackt, mit PIN/Passwort zweifach (PBKDF2 und
  * Schlüsselspeicher, damit ein Ausprobieren nur am Handy selbst geht), für den Fingerabdruck mit einem Schlüssel,
  * den das System erst nach erkanntem Finger freigibt und der bei neuen Fingerabdrücken verfällt.
+ * Die Handy-Sperre ([Lock.Device]) verpackt den DEK wie ohne Sperre im Schlüsselspeicher und gibt ihn erst nach
+ * Fingerabdruck, Gesicht oder Handy-PIN frei (Schutz vor anderen am entsperrten Handy, auch mit einfacher Gesichtserkennung).
  */
 object Vault {
-    enum class Lock { None, Pin, Password }
+    /** Reihenfolge nicht ändern: der Name steht in lock.json. */
+    enum class Lock { None, Pin, Password, Device }
+
+    /** Welche Sperre aus Wahl und Geheimnis wird: PIN/Passwort brauchen eines, die Handy-Sperre keines. */
+    private fun effective(type: Lock, secret: CharArray?) = when {
+        type == Lock.Device -> Lock.Device
+        type == Lock.None || secret == null -> Lock.None
+        else -> type
+    }
 
     private const val DEVICE = "gimbo.auth.device"
     private const val BIO = "gimbo.auth.bio"
@@ -104,7 +114,7 @@ object Vault {
         backupKey = null
         hasBackupKey = false
         lockJson = json
-        lock = if (secret == null) Lock.None else type
+        lock = effective(type, secret)
         bio = false
         writeLock()
         entries = emptyList()
@@ -114,11 +124,12 @@ object Vault {
     }
 
     private suspend fun lockJsonFor(type: Lock, secret: CharArray?, key: SecretKey) = withContext(Dispatchers.Default) {
-        if (type == Lock.None || secret == null) {
-            JSONObject().put("type", Lock.None.name).put("device", Crypt.b64(Crypt.seal(deviceKey(), key.encoded, AAD_PIN)))
+        val t = effective(type, secret)
+        if (t == Lock.None || t == Lock.Device) {
+            JSONObject().put("type", t.name).put("device", Crypt.b64(Crypt.seal(deviceKey(), key.encoded, AAD_PIN)))
         } else {
             val salt = Crypt.random(16)
-            val kek = Crypt.aes(Crypt.pbkdf2(secret, salt, PIN_ITER))
+            val kek = Crypt.aes(Crypt.pbkdf2(secret!!, salt, PIN_ITER))
             JSONObject().put("type", type.name).put("salt", Crypt.b64(salt)).put("iter", PIN_ITER)
                 .put("pin", Crypt.b64(Crypt.seal(deviceKey(), Crypt.seal(kek, key.encoded, AAD_PIN), AAD_PIN)))
         }
@@ -127,9 +138,20 @@ object Vault {
     /** Ohne Sperre gleich öffnen. */
     fun openWithoutLock(): Boolean {
         if (lock != Lock.None) return false
+        openDevice()
+        return true
+    }
+
+    /** Handy-Sperre: nur aufrufen, nachdem Android Fingerabdruck, Gesicht oder Handy-PIN bestätigt hat. */
+    fun openAfterPhoneAuth(): Boolean {
+        if (lock != Lock.Device) return false
+        openDevice()
+        return true
+    }
+
+    private fun openDevice() {
         val raw = Crypt.open(deviceKey(), Crypt.unb64(lockJson.getString("device")), AAD_PIN)
         open(Crypt.aes(raw))
-        return true
     }
 
     /**
@@ -211,7 +233,7 @@ object Vault {
         val json = lockJsonFor(type, secret, key)
         if (dek == null) return false // während der Berechnung gesperrt
         lockJson = json
-        lock = if (secret == null) Lock.None else type
+        lock = effective(type, secret)
         bio = false
         runCatching { keyStore().deleteEntry(BIO) }
         writeLock()

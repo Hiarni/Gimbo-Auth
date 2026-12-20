@@ -21,7 +21,7 @@ Codes for GitHub, Google, Microsoft, your bank and anything that asks for an "au
 ## Highlights
 
 - **Your vault never goes online.** Codes are made offline on the phone. Your keys only leave it as an encrypted file that you save yourself. The app only goes online for its own update (can be turned off) and, if you want, for a missing logo.
-- **Unlock with fingerprint, PIN or password.** The fingerprint releases a key in the phone's security chip, not just a "yes/no".
+- **Unlock with fingerprint, face, PIN or password.** With a PIN, the fingerprint releases a key in the security chip, not just a "yes/no". Or simply the phone lock: unlock like the phone itself, face unlock included.
 - **Backup to the cloud of your choice.** After every change, automatically into a file in Drive, OneDrive, Nextcloud, Dropbox or locally, encrypted with its own password.
 - **Beautiful and customizable.** Over 3,200 logos built in and detected automatically (GitHub, Google, Steam …), entirely offline. List, compact or tiles in three sizes; your own colors, icons, emoji or pictures; groups, pinning, drag to arrange.
 - **Zero battery in the background.** No service, no autostart, no notification. It only runs while you look at it.
@@ -33,7 +33,8 @@ Codes for GitHub, Google, Microsoft, your bank and anything that asks for an "au
 |---|---|
 | **Encrypted** | All accounts are stored AES-256-GCM encrypted on the phone. The key is never exposed; it lives in the Android keystore (security chip). |
 | **PIN or password** | Protected twice: PBKDF2 (120,000 rounds) turns the PIN into a key, which is additionally bound to the security chip. Whoever copies the files can't brute-force the PIN on a PC. From the 5th wrong attempt the waiting time grows (30 s up to 15 min); changing the clock doesn't help. |
-| **Fingerprint** | Only secure fingerprint sensors (Android class 3). When a new fingerprint is added to the phone, fingerprint unlock switches itself off; the PIN stays as a fallback. |
+| **Fingerprint with PIN** | Only secure sensors (Android class 3, also secure face unlock as on newer Pixels). When a new fingerprint is added to the phone, fingerprint unlock switches itself off; the PIN stays as a fallback. |
+| **Phone lock** | Fingerprint, face (also the basic face unlock of many phones) or the phone's PIN/pattern. Protects against others at the unlocked phone; strongest is still your own PIN with fingerprint. |
 | **Auto lock** | Right when leaving the app or after 30 s to 15 min. When locked, keys and codes are dropped from the app. |
 | **Nothing visible** | No screenshots, and the recent apps view shows no codes (can be turned off). Copied codes are marked as sensitive and cleared from the clipboard after 60 s. Codes can stay hidden until you tap. Protection against overlays that redirect taps. |
 | **No network for your data** | Accounts, keys and codes never go online. No Android cloud backup, no Google services, no tracking. The app reads QR codes itself (ZXing); camera pictures are never saved. |
@@ -75,7 +76,7 @@ This way Gimbo Auth itself needs neither internet nor credentials for your cloud
 ## Setup
 
 1. Open `Gimbo-Auth-….apk` from [Releases](../../releases/latest) on your phone and install it (the first time, allow installing from this source). Later updates come right in the app.
-2. On first start choose a **PIN** (recommended), **password** or **no lock**, then turn on the **fingerprint** if you like.
+2. On first start choose a **PIN** (recommended), **fingerprint or face** (phone lock), **password** or **no lock**. With a PIN you can then turn on the **fingerprint**.
 3. Turn on two-factor sign-in at the service, **+** › **Scan QR code**, done. Then set a backup password in the settings and create a backup.
 
 **Moving from Google Authenticator:** choose *Transfer accounts › Export accounts* there and scan the QR code with Gimbo Auth; all accounts come at once.

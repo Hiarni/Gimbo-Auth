@@ -40,8 +40,19 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Fingerabdruck über die Activity (BiometricPrompt braucht sie). */
-class Bio(val available: Boolean, val enroll: ((Boolean) -> Unit) -> Unit, val unlock: () -> Unit)
+/**
+ * Fingerabdruck über die Activity (BiometricPrompt braucht sie). [available]: sichere Biometrie für PIN/Passwort-Modus.
+ * [phone]: das Handy hat eine Sperre (Fingerabdruck, Gesicht, PIN, Muster) für die Handy-Sperre; [phoneUnlock] öffnet
+ * damit, [phoneConfirm] fragt einmal zur Bestätigung (beim Einschalten).
+ */
+class Bio(
+    val available: Boolean,
+    val enroll: ((Boolean) -> Unit) -> Unit,
+    val unlock: () -> Unit,
+    val phone: Boolean = false,
+    val phoneUnlock: () -> Unit = {},
+    val phoneConfirm: (() -> Unit) -> Unit = {},
+)
 
 // ---------------------------------------------------------------- Ziffernfeld
 
@@ -83,6 +94,26 @@ fun PinPad(pin: String, onPin: (String) -> Unit, onOk: () -> Unit, okEnabled: Bo
 }
 
 // ---------------------------------------------------------------- Sperrbildschirm
+
+/** Sperrbildschirm der Handy-Sperre: fragt gleich nach Fingerabdruck, Gesicht oder Handy-PIN. */
+@Composable
+fun PhoneLockScreen(bio: Bio) {
+    val c = MaterialTheme.colorScheme
+    LaunchedEffect(Unit) { bio.phoneUnlock() }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.weight(0.6f))
+        Orb(Ic.Lock, 56.dp)
+        Spacer(Modifier.height(18.dp))
+        Text("Gimbo Auth", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.onBackground)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            t("Mit Fingerabdruck, Gesicht oder der Sperre deines Handys entsperren", "Unlock with fingerprint, face or your phone's lock"),
+            fontSize = 14.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp),
+        )
+        Spacer(Modifier.weight(0.4f))
+        Column(Modifier.padding(20.dp, 0.dp, 20.dp, 26.dp)) { AuthButton(t("Entsperren", "Unlock"), onClick = bio.phoneUnlock) }
+    }
+}
 
 @Composable
 fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn: Boolean = Vault.bio, onBroken: () -> Unit) {
@@ -200,7 +231,7 @@ fun SetSecretScreen(type: Vault.Lock, onDone: (CharArray) -> Unit, onBack: () ->
 
 /** Willkommen und Schutz wählen. [onChoose]: Art der Sperre (None = ohne). */
 @Composable
-fun WelcomeScreen(onChoose: (Vault.Lock) -> Unit) = Centered({
+fun WelcomeScreen(phone: Boolean = true, onChoose: (Vault.Lock) -> Unit) = Centered({
     val c = MaterialTheme.colorScheme
     Orb(Ic.Shield, 64.dp)
     BigText(t("Willkommen bei Gimbo Auth", "Welcome to Gimbo Auth"), t("Deine Zwei-Faktor-Codes, verschlüsselt auf diesem Handy.", "Your two-factor codes, encrypted on this phone."))
@@ -209,7 +240,7 @@ fun WelcomeScreen(onChoose: (Vault.Lock) -> Unit) = Centered({
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((ic, s) in listOf(
                 Ic.Lock to t("AES-256 verschlüsselt, Schlüssel im Sicherheitschip des Handys", "AES-256 encrypted, key in the phone's security chip"),
-                Ic.Cloud to t("Keine Internet-Berechtigung: nichts verlässt das Handy ohne dich", "No internet permission: nothing leaves the phone without you"),
+                Ic.Cloud to t("Deine Codes gehen nie ins Netz, nichts verlässt das Handy ohne dich", "Your codes never go online, nothing leaves the phone without you"),
                 Ic.Backup to t("Sicherung als verschlüsselte Datei, lokal oder in deine Cloud", "Backup as an encrypted file, local or to your cloud"),
             )) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(ic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -219,6 +250,8 @@ fun WelcomeScreen(onChoose: (Vault.Lock) -> Unit) = Centered({
     }
 }) {
     AuthButton(t("Mit PIN schützen", "Protect with PIN")) { onChoose(Vault.Lock.Pin) }
+    // Wie das Handy selbst: Fingerabdruck, Gesicht oder Handy-PIN (geht nur, wenn das Handy eine Sperre hat)
+    if (phone) AuthButton(t("Mit Fingerabdruck oder Gesicht", "With fingerprint or face"), primary = false) { onChoose(Vault.Lock.Device) }
     AuthButton(t("Mit Passwort schützen", "Protect with password"), primary = false) { onChoose(Vault.Lock.Password) }
     AuthButton(t("Ohne Sperre", "No lock"), primary = false) { onChoose(Vault.Lock.None) }
 }
@@ -227,7 +260,7 @@ fun WelcomeScreen(onChoose: (Vault.Lock) -> Unit) = Centered({
 @Composable
 fun BioOfferScreen(bio: Bio, onDone: () -> Unit) = Centered({
     Orb(Ic.Key, 64.dp)
-    BigText(t("Mit Fingerabdruck entsperren?", "Unlock with fingerprint?"), t("Schneller als die PIN. Die PIN bleibt als Ersatz, und neue Fingerabdrücke am Handy schalten es aus Sicherheitsgründen ab.", "Faster than the PIN. The PIN stays as a fallback, and new fingerprints on the phone switch it off for safety."))
+    BigText(t("Mit Fingerabdruck entsperren?", "Unlock with fingerprint?"), t("Schneller als die PIN (auch mit sicherer Gesichtserkennung, wo das Handy sie hat). Die PIN bleibt als Ersatz, und neue Fingerabdrücke am Handy schalten es aus Sicherheitsgründen ab.", "Faster than the PIN (also with secure face unlock where the phone has it). The PIN stays as a fallback, and new fingerprints on the phone switch it off for safety."))
 }) {
     AuthButton(t("Einschalten", "Turn on")) { bio.enroll { onDone() } }
     AuthButton(t("Später", "Later"), primary = false, onClick = onDone)

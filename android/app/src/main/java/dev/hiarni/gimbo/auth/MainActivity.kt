@@ -2,6 +2,7 @@ package dev.hiarni.gimbo.auth
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -19,6 +20,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -93,6 +96,10 @@ class MainActivity : FragmentActivity() {
     // Ein BiometricPrompt je Activity, früh angelegt; das Ergebnis geht an den gerade wartenden Auftrag
     private lateinit var prompt: BiometricPrompt
     private var onCipher: ((Cipher) -> Unit)? = null
+    /** Bestätigung ohne Schlüssel (Handy-Sperre). */
+    private var onPlain: (() -> Unit)? = null
+    /** War der Tresor beim Weggehen (onStop) offen? */
+    private var wasOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -107,12 +114,19 @@ class MainActivity : FragmentActivity() {
         secure(!Vault.settings.shots)
         prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                val plain = onPlain
+                onPlain = null
+                // Ab Android 10 ist die Abfrage ein System-Dialog ohne onStop/onStart: Aufschub der Sperre hier beenden
+                expectReturn = false
+                if (plain != null) { onCipher = null; plain(); return }
                 result.cryptoObject?.cipher?.let { c -> onCipher?.invoke(c) }
                 onCipher = null
             }
 
             override fun onAuthenticationError(code: Int, msg: CharSequence) {
                 onCipher = null
+                onPlain = null
+                expectReturn = false
                 if (code != BiometricPrompt.ERROR_USER_CANCELED && code != BiometricPrompt.ERROR_NEGATIVE_BUTTON && code != BiometricPrompt.ERROR_CANCELED) snackSink(msg.toString())
             }
         })
@@ -136,7 +150,9 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         val limit = maxOf(Vault.settings.autoLock, if (expectReturn || editing) 300 else 0) * 1000L
-        if (awayAt > 0 && System.currentTimeMillis() - awayAt >= limit) Vault.lock()
+        // Nur sperren, was beim Weggehen offen war: Kommt die Bestätigung der Handy-PIN (Android 10) schon vor onStart an,
+        // wäre der Tresor sonst gleich wieder zu
+        if (awayAt > 0 && wasOpen && System.currentTimeMillis() - awayAt >= limit) Vault.lock()
         awayAt = 0
         expectReturn = false
     }
@@ -152,12 +168,31 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         if (isChangingConfigurations) return
         awayAt = System.currentTimeMillis()
+        wasOpen = Vault.unlocked
         if (!expectReturn && !editing && Vault.settings.autoLock == 0) Vault.lock()
     }
 
     val bioAvailable get() = BiometricManager.from(this).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
+    /** Hat das Handy selbst eine Sperre (PIN, Muster, Passwort; Fingerabdruck und Gesicht hängen daran)? */
+    val phoneSecure get() = getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+
+    /**
+     * Handy-Sperre: Fingerabdruck, Gesicht (auch die einfache Gesichtserkennung vieler Handys) oder PIN/Muster des Handys.
+     * Hat das Handy gar keine Sperre mehr, gibt es nichts zu prüfen: dann direkt weiter.
+     */
+    fun authenticatePhone(title: String, ok: () -> Unit) {
+        if (!phoneSecure) { expectReturn = false; ok(); return }
+        onCipher = null
+        onPlain = ok
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle("Gimbo Auth")
+                .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL).setConfirmationRequired(false).build(),
+        )
+    }
+
     fun authenticate(cipher: Cipher, title: String, ok: (Cipher) -> Unit) {
+        onPlain = null
         onCipher = ok
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle("Gimbo Auth")
@@ -310,6 +345,17 @@ class MainActivity : FragmentActivity() {
                 else if (c.getOrNull() == null) show(t("Fingerabdrücke am Handy geändert: zur Sicherheit aus. Mit PIN entsperren und neu einschalten.", "Fingerprints on the phone changed: switched off for safety. Unlock with your PIN and turn it on again."), null, null)
                 else authenticate(c.getOrThrow()!!, t("Gimbo Auth entsperren", "Unlock Gimbo Auth")) { ok -> if (!Vault.bioUnlock(ok)) show(t("Entsperren fehlgeschlagen", "Unlock failed"), null, null) }
             },
+            phone = phoneSecure,
+            phoneUnlock = {
+                authenticatePhone(t("Gimbo Auth entsperren", "Unlock Gimbo Auth")) {
+                    if (runCatching { Vault.openAfterPhoneAuth() }.isFailure) broken = true
+                }
+            },
+            phoneConfirm = { done ->
+                // Bestätigung kann (bis Android 9) eine eigene Seite öffnen: die App soll dabei nicht sperren
+                expectReturn = true
+                authenticatePhone(t("Handy-Sperre einschalten", "Turn on phone lock")) { done() }
+            },
         )
 
         // ------------------------------------------------ Bildschirme
@@ -326,8 +372,12 @@ class MainActivity : FragmentActivity() {
                 // Ersteinrichtung: Sperre wählen, dann den Tresor gleich mit PIN/Passwort anlegen
                 !Vault.exists -> Box(inner) {
                     val s = screen as? Screen.SetLock
-                    if (s == null || !s.setup) WelcomeScreen { type ->
-                        if (type == Vault.Lock.None) scope.launch { Vault.create() } else screen = Screen.SetLock(type, true)
+                    if (s == null || !s.setup) WelcomeScreen(phoneSecure) { type ->
+                        when (type) {
+                            Vault.Lock.None -> scope.launch { Vault.create() }
+                            Vault.Lock.Device -> bio.phoneConfirm { scope.launch { Vault.create(Vault.Lock.Device) } }
+                            else -> screen = Screen.SetLock(type, true)
+                        }
                     } else {
                         BackHandler { screen = Screen.Home }
                         SetSecretScreen(s.type, { secret ->
@@ -341,8 +391,11 @@ class MainActivity : FragmentActivity() {
                 }
                 // Gesperrt geht vor allem anderen, auch vor „PIN ändern“: sonst ließe sich eine PIN ohne Schlüssel „setzen“
                 !Vault.unlocked -> Box(inner) {
-                    if (Vault.lock == Vault.Lock.None) LaunchedEffect(Unit) { if (runCatching { Vault.openWithoutLock() }.isFailure) broken = true }
-                    else LockScreen(bio) { broken = true }
+                    when (Vault.lock) {
+                        Vault.Lock.None -> LaunchedEffect(Unit) { if (runCatching { Vault.openWithoutLock() }.isFailure) broken = true }
+                        Vault.Lock.Device -> PhoneLockScreen(bio)
+                        else -> LockScreen(bio) { broken = true }
+                    }
                 }
                 else -> Box(inner) {
                     when (val s = screen) {
@@ -370,8 +423,14 @@ class MainActivity : FragmentActivity() {
                             SettingsScreen(
                                 SettingsActions(
                                     setLock = { type ->
-                                        if (type == Vault.Lock.None) scope.launch { if (Vault.setLock(Vault.Lock.None, null)) show(t("Sperre aus", "Lock off"), null, null) }
-                                        else screen = Screen.SetLock(type, false)
+                                        when (type) {
+                                            Vault.Lock.None -> scope.launch { if (Vault.setLock(Vault.Lock.None, null)) show(t("Sperre aus", "Lock off"), null, null) }
+                                            Vault.Lock.Device -> if (!phoneSecure) show(t("Richte zuerst am Handy eine Displaysperre ein (PIN, Muster, Fingerabdruck oder Gesicht)", "First set up a screen lock on the phone (PIN, pattern, fingerprint or face)"), null, null)
+                                            else bio.phoneConfirm {
+                                                scope.launch { if (Vault.setLock(Vault.Lock.Device, null)) show(t("Handy-Sperre an", "Phone lock on"), null, null) else show(t("Gesperrt, Sperre nicht geändert", "Locked, lock not changed"), null, null) }
+                                            }
+                                            else -> screen = Screen.SetLock(type, false)
+                                        }
                                     },
                                     bio = bio,
                                     backupNow = { launch { saveBackup.launch("gimbo-auth-${stamp()}.gimboauth") } },

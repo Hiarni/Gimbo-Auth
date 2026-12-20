@@ -12,6 +12,22 @@
 
 </div>
 
+## 0.1.2
+
+- New "phone lock": unlock with fingerprint, face or the phone's PIN/pattern, also with the basic face unlock of many phones
+- Fingerprint or face can be chosen right on first start, and in the settings without setting a PIN first
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Start-F59E0B?style=flat-square" alt="Start"></picture> | The welcome text still mentioned "no internet permission"; now it's accurate: your codes never go online |
+
+</details>
+
 ## 0.1.1
 
 - The in-app update shows what's new, and the settings hold the whole changelog to expand

@@ -12,6 +12,22 @@
 
 </div>
 
+## 0.1.2
+
+- Neue Sperre „Handy-Sperre“: entsperren mit Fingerabdruck, Gesicht oder PIN/Muster des Handys, auch mit der einfachen Gesichtserkennung vieler Handys
+- Fingerabdruck oder Gesicht gleich beim ersten Start wählbar, und in den Einstellungen auch ohne vorher eine PIN festzulegen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Start-F59E0B?style=flat-square" alt="Start"></picture> | Der Willkommens-Text sprach noch von „keiner Internet-Berechtigung“; jetzt stimmt er: deine Codes gehen nie ins Netz |
+
+</details>
+
 ## 0.1.1
 
 - Das Update in der App zeigt, was neu ist, und in den Einstellungen steht der ganze Changelog zum Aufklappen

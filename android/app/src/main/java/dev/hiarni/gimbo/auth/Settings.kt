@@ -66,22 +66,42 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 when (Vault.lock) {
                     Vault.Lock.Pin -> t("PIN · Codes nur nach Entsperren", "PIN · codes only after unlocking")
                     Vault.Lock.Password -> t("Passwort · Codes nur nach Entsperren", "Password · codes only after unlocking")
+                    Vault.Lock.Device -> if (a.bio.phone) t("Handy-Sperre · Fingerabdruck, Gesicht oder PIN/Muster des Handys", "Phone lock · fingerprint, face or the phone's PIN/pattern")
+                    else t("Das Handy hat keine Displaysperre mehr: Gimbo Auth öffnet ohne Abfrage. Richte am Handy eine ein oder wähle PIN.", "The phone has no screen lock anymore: Gimbo Auth opens without asking. Set one up on the phone or choose a PIN.")
                     Vault.Lock.None -> t("Aus · wer das Handy hat, sieht die Codes", "Off · whoever has the phone sees the codes")
                 },
-                warn = Vault.lock == Vault.Lock.None,
+                warn = Vault.lock == Vault.Lock.None || (Vault.lock == Vault.Lock.Device && !a.bio.phone),
+                // PIN/Passwort ändern: neu festlegen (zweimal eingeben)
+                action = if (Vault.lock == Vault.Lock.Pin || Vault.lock == Vault.Lock.Password) t("Ändern", "Change") else null,
+                onClick = { a.setLock(Vault.lock) },
                 below = {
-                    Choice(listOf(t("Aus", "Off"), "PIN", t("Passwort", "Password")), Vault.lock.ordinal) { i ->
-                        val l = Vault.Lock.entries[i]
-                        if (l == Vault.Lock.None) { if (Vault.lock != Vault.Lock.None) askNoLock = true } else a.setLock(l)
+                    val order = listOf(Vault.Lock.None, Vault.Lock.Device, Vault.Lock.Pin, Vault.Lock.Password)
+                    Choice(listOf(t("Aus", "Off"), t("Handy-Sperre", "Phone lock"), "PIN", t("Passwort", "Password")), order.indexOf(Vault.lock)) { i ->
+                        val l = order[i]
+                        if (l == Vault.lock && (l == Vault.Lock.None || l == Vault.Lock.Device)) Unit
+                        else if (l == Vault.Lock.None) askNoLock = true
+                        else a.setLock(l)
                     }
                 },
             )
-            if (Vault.lock != Vault.Lock.None) {
-                SettingRow(
+            when (Vault.lock) {
+                // Ohne Sperre: Fingerabdruck/Gesicht schaltet direkt die Handy-Sperre ein
+                Vault.Lock.None -> SettingRow(
+                    Ic.Key, t("Fingerabdruck oder Gesicht", "Fingerprint or face"),
+                    if (a.bio.phone) t("Entsperren wie dein Handy: Finger, Gesicht oder Handy-PIN", "Unlock like your phone: finger, face or phone PIN")
+                    else t("Am Handy ist keine Displaysperre eingerichtet", "No screen lock is set up on this phone"),
+                ) { AuthSwitch(false, enabled = a.bio.phone) { on -> if (on) a.setLock(Vault.Lock.Device) } }
+                Vault.Lock.Pin, Vault.Lock.Password -> SettingRow(
                     Ic.Key, t("Fingerabdruck", "Fingerprint"),
-                    if (a.bio.available) t("Entsperren mit dem Finger, die PIN bleibt als Ersatz", "Unlock with your finger, the PIN stays as a fallback")
-                    else t("Am Handy ist kein sicherer Fingerabdruck eingerichtet", "No secure fingerprint is set up on this phone"),
+                    if (a.bio.available) {
+                        if (Vault.lock == Vault.Lock.Pin) t("Entsperren mit dem Finger (oder sicherem Gesicht), die PIN bleibt als Ersatz", "Unlock with your finger (or secure face), the PIN stays as a fallback")
+                        else t("Entsperren mit dem Finger (oder sicherem Gesicht), das Passwort bleibt als Ersatz", "Unlock with your finger (or secure face), the password stays as a fallback")
+                    }
+                    else t("Kein sicherer Fingerabdruck eingerichtet. Für die Gesichtserkennung die Handy-Sperre wählen.", "No secure fingerprint set up. For face unlock choose the phone lock."),
                 ) { AuthSwitch(Vault.bio, enabled = a.bio.available) { on -> if (on) a.bio.enroll { } else Vault.bioOff() } }
+                Vault.Lock.Device -> Unit
+            }
+            if (Vault.lock != Vault.Lock.None) {
                 SettingRow(Ic.Restore, t("Automatisch sperren", "Lock automatically"), t("Im Hintergrund ${lockTimeText(s.autoLock)}", "In the background ${lockTimeText(s.autoLock)}"), below = {
                     val i = LOCK_TIMES.indexOf(s.autoLock).coerceAtLeast(0)
                     Choice(listOf(t("Sofort", "Now"), "30 s", "1 min", "5 min", "15 min"), i) { n -> Vault.editSettings { it.copy(autoLock = LOCK_TIMES[n]) } }
