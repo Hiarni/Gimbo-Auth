@@ -10,7 +10,12 @@
 
 For GitHub, Google, Microsoft, your bank and anything that asks for an "authenticator app" · backup locally or to your cloud · free, no ads, no tracking
 
-[Download](../../releases/latest) · [Quick start](#quick-start) · [Features](#features) · [What works, what doesn't](#what-works-what-doesnt) · [What you can rely on](#what-you-can-rely-on) · [Changelog](CHANGELOG.en.md)
+![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Auth?label=Version&color=5b6cff)
+![Android](https://img.shields.io/badge/Android-8%2B-3ddc84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?logo=kotlin&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-f5a623)
+
+[**Download APK**](../../releases/latest) · [**All versions**](../../releases) · [**Changelog**](CHANGELOG.en.md)
 
 <sub>Android 8 or later · German and English · 4.7 MB</sub>
 
