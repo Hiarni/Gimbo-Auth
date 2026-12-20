@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +49,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.BreakIterator
@@ -104,6 +113,7 @@ fun EditScreen(
     var more by remember { mutableStateOf(start != null && (start.hotp || start.algo != "SHA1" || start.digits != 6 || start.period != 30)) }
     var tried by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
 
     val secretOk = Base32.valid(secret)
     val periodOk = period.toIntOrNull()?.let { it in 1..3600 } == true
@@ -164,8 +174,18 @@ fun EditScreen(
 
             Label(t("Symbol", "Icon"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconChoice(icon == "", t("Buchstabe", "Letter"), { icon = ""; text = "" }) {
+                // Automatisch: passendes Logo zum Anbieter, sonst der Anfangsbuchstabe
+                val auto = remember(issuer) { Brands.match(issuer)?.let { logo(it.slug) } }
+                IconChoice(icon == "", t("Automatisch", "Automatic"), { icon = ""; text = "" }) {
+                    if (auto != null) Icon(auto, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    else Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                IconChoice(icon == "l:", t("Buchstabe", "Letter"), { icon = "l:"; text = "" }) {
                     Text(draft.title.take(1).uppercase().ifBlank { "A" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                }
+                val chosen = if (icon.startsWith("b:")) remember(icon) { logo(icon.substring(2)) } else null
+                IconChoice(icon.startsWith("b:"), t("Logo wählen", "Choose logo"), { picking = true }) {
+                    Icon(chosen ?: Ic.Search, null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
                 IconChoice(icon.startsWith("i:"), t("Eigenes Bild", "Own picture"), { pickImage { b64 -> icon = "i:$b64"; text = "" } }) {
                     Icon(Ic.Image, null, tint = Color.White, modifier = Modifier.size(20.dp))
@@ -206,6 +226,7 @@ fun EditScreen(
             }
         }
     }
+    if (picking) LogoPicker(issuer, { slug -> icon = "b:$slug"; text = ""; picking = false }) { picking = false }
     if (askDelete) Confirm(
         t("„${draft.title}“ löschen?", "Delete “${draft.title}”?"),
         t("Ohne den Eintrag kannst du dich dort womöglich nicht mehr anmelden. Schalte die Zwei-Faktor-Anmeldung vorher beim Dienst ab.",
@@ -241,3 +262,46 @@ private fun IconChoice(on: Boolean, label: String, onClick: () -> Unit, content:
     ) { content() }
 }
 
+/** Logo aus der eingebauten Sammlung suchen (vorbelegt mit dem Anbieter). */
+@Composable
+private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onClose: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    var q by remember { mutableStateOf(issuer.trim()) }
+    val found = remember(q) { Brands.search(q) }
+    Dialog(onClose) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).padding(20.dp)) {
+            Text(t("Logo wählen", "Choose logo"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.onSurface)
+            Spacer(Modifier.height(12.dp))
+            Field(q, { q = it }, t("Suchen (z. B. GitHub)", "Search (e.g. GitHub)"))
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(320.dp)) {
+                if (found.isEmpty()) Text(
+                    if (q.isBlank()) t("Namen eingeben", "Type a name")
+                    else t("Kein Logo gefunden. Ein eigenes Bild geht immer.", "No logo found. Your own picture always works."),
+                    fontSize = 14.sp, color = c.onSurfaceVariant, modifier = Modifier.align(Alignment.Center),
+                ) else LazyVerticalGrid(GridCells.Adaptive(76.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(found, key = { it.slug }) { b ->
+                        Column(
+                            Modifier.clip(RoundedCornerShape(14.dp)).clickable { onPick(b.slug) }.padding(4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val bg = Color(b.color)
+                            Box(
+                                Modifier.size(46.dp).clip(CircleShape).background(bg)
+                                    .then(if (bg.luminance() > 0.85f) Modifier.border(1.dp, c.outlineVariant, CircleShape) else Modifier),
+                                contentAlignment = Alignment.Center,
+                            ) { logo(b.slug)?.let { Icon(it, null, tint = onTint(bg), modifier = Modifier.size(23.dp)) } }
+                            Spacer(Modifier.height(4.dp))
+                            Text(b.title, fontSize = 11.sp, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Logos: Simple Icons (CC0)", "Logos: Simple Icons (CC0)"), fontSize = 11.sp, color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
+                TextButton(onClose) { Text(t("Schließen", "Close"), color = c.primary, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+    }
+}

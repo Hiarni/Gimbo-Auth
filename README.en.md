@@ -12,7 +12,7 @@ Codes for GitHub, Google, Microsoft, your bank and anything that asks for an "au
 
 [Download](../../releases/latest) · [Secure](#secure) · [Frugal](#frugal) · [Features](#features) · [Backup](#backup-and-cloud) · [Setup](#setup) · [Build](#build) · [Changelog](CHANGELOG.en.md)
 
-<sub>Android 8 or later · German and English · 2.4 MB</sub>
+<sub>Android 8 or later · German and English · 4.4 MB</sub>
 
 </div>
 
@@ -23,7 +23,7 @@ Codes for GitHub, Google, Microsoft, your bank and anything that asks for an "au
 - **No internet permission.** Gimbo Auth cannot go online at all. Your keys only leave the phone as an encrypted file that you save yourself. The build on GitHub checks every APK for it.
 - **Unlock with fingerprint, PIN or password.** The fingerprint releases a key in the phone's security chip, not just a "yes/no".
 - **Backup to the cloud of your choice.** After every change, automatically into a file in Drive, OneDrive, Nextcloud, Dropbox or locally, encrypted with its own password.
-- **Beautiful and customizable.** List, compact or tiles in three sizes; your own colors, icons, emoji or pictures; groups, pinning, drag to arrange.
+- **Beautiful and customizable.** Over 3,200 logos built in and detected automatically (GitHub, Google, Steam …), entirely offline. List, compact or tiles in three sizes; your own colors, icons, emoji or pictures; groups, pinning, drag to arrange.
 - **Zero battery in the background.** No service, no autostart, no notification. It only runs while you look at it.
 
 ## Secure
@@ -45,7 +45,7 @@ An authenticator needs neither network nor background: the code is computed from
 - **In the background: nothing.** No service, no alarm, no autostart. Closed, the app uses zero battery.
 - **Open: only what's needed.** Codes are computed once per 30 seconds, the list updates once per second. Only the small rings move smoothly, and only while the app is in the foreground. If animations are off on the phone (battery saver, accessibility), everything ticks just once per second.
 - **Camera only while scanning**, at 720p instead of full resolution, and only the newest frame is analyzed. It turns off right after a hit.
-- **Small:** 2.4 MB, starts without waiting.
+- **Small:** 4.4 MB including all logos. Logos are loaded only when needed, not all at start.
 
 ## Features
 
@@ -54,7 +54,7 @@ An authenticator needs neither network nor background: the code is computed from
 | **Adding** | Scan a QR code (with light), QR code from a picture or screenshot, manually with the key. Also the Google Authenticator export (all accounts at once) |
 | **Codes** | Time codes (TOTP) and counter codes (HOTP), SHA-1/256/512, 6 to 8 digits, any period. Tap copies. In the last 5 seconds the code turns red and the next one already shows below |
 | **Overview** | List, compact or tiles, each small, normal or large. Sort by own order (drag by the handle), A to Z or most used. Groups as filters at the top, search by service, account or group, pin important accounts to the top |
-| **Look per account** | 12 colors or automatic, 18 icons, emoji or up to 2 characters, your own picture from the gallery (no storage permission). Preview with the real code while editing |
+| **Look per account** | Logo matched to the service automatically or searched yourself (over 3,200 brands, offline, brand color as background). If one is missing (e.g. Microsoft, Amazon, banks): 12 colors or automatic, 18 icons, emoji or up to 2 characters, your own picture from the gallery (no storage permission). Preview with the real code while editing |
 | **Appearance** | Light, dark or like the phone. Show the account name or not, hide codes, show the next code |
 | **Backup** | Back up now or automatically after every change, locally or to a cloud app. Restore without duplicates |
 | **Import** | Gimbo Auth backup, Google Authenticator (QR export), otpauth lists from Aegis, 2FAS, Bitwarden and others |
@@ -84,9 +84,9 @@ This way Gimbo Auth itself needs neither internet nor credentials for your cloud
 ## License and legal
 
 - **License:** Gimbo Auth is released under the [MIT License](LICENSE). Using, changing and sharing is allowed as long as the copyright notice is kept. The software is provided without warranty.
-- **Third party:** AndroidX, Jetpack Compose and CameraX by Google, and ZXing (all Apache-2.0).
+- **Third party:** AndroidX, Jetpack Compose and CameraX by Google, and ZXing (all Apache-2.0). Logos from [Simple Icons](https://simpleicons.org) (CC0); only logos without their own license terms are included.
 - **Privacy:** No telemetry, no account, no internet. Everything stays on your phone, except the backups you save yourself.
-- **Brand names** in the pictures (GitHub, Google, Microsoft, Steam, Nextcloud) are only examples of accounts and belong to their owners.
+- **Brand names and logos** belong to their owners. They only help you recognize your own accounts and imply no affiliation with or endorsement by the brands.
 
 ## Build
 

@@ -85,13 +85,13 @@ class PhoneShots {
         fun e(issuer: String, name: String, secret: String, group: String = "", color: Int = -1, icon: String = "", pinned: Boolean = false, hotp: Boolean = false) =
             Entry(issuer = issuer, name = name, secret = secret, group = group, color = color, icon = icon, pinned = pinned, hotp = hotp)
         return listOf(
-            e("GitHub", "hiarni", "JBSWY3DPEHPK3PXP", t("Arbeit", "Work"), 11, "g:code", pinned = true),
-            e("Google", "max.muster@example.com", "GEZDGNBVGY3TQOJQ", t("Privat", "Personal"), 0),
+            e("GitHub", "hiarni", "JBSWY3DPEHPK3PXP", t("Arbeit", "Work"), pinned = true),
+            e("Google", "max.muster@example.com", "GEZDGNBVGY3TQOJQ", t("Privat", "Personal")),
             e("Heimserver", "admin", "MFRGGZDFMZTWQ2LK", t("Privat", "Personal"), icon = "i:${picture()}"),
             e(t("Meine Bank", "My bank"), "max.muster", "KRSXG5CTMVRXEZLU", t("Finanzen", "Finance"), 6, "g:bank"),
             e("Microsoft", "max@firma.example", "ONSWG4TFORXXK3TP", t("Arbeit", "Work"), 8, "g:work"),
-            e("Steam", "maxplays", "NBSWY3DPO5XXE3DE", t("Privat", "Personal"), 9, "g:game"),
-            e("Nextcloud", "max", "MZXW6YTBOI", t("Privat", "Personal"), 2, "g:cloud"),
+            e("Steam", "maxplays", "NBSWY3DPO5XXE3DE", t("Privat", "Personal")),
+            e("Nextcloud", "max", "MZXW6YTBOI", t("Privat", "Personal")),
             e("VPN", t("Büro", "Office"), "GEZDGNBVGY3TQOJQGEZDGNBV", t("Arbeit", "Work"), 1, "g:key", hotp = true),
         )
     }
@@ -102,6 +102,7 @@ class PhoneShots {
 
     /** Nur zum Ansehen (nicht in der README): Größen klein, normal, groß als Liste und Kacheln, nach build/. */
     @Test fun groessen() {
+        Brands.opener = { File("src/main/assets/brands", it).inputStream() }
         Locale.setDefault(Locale.GERMAN)
         val list = sample()
         val clock = Clock(1_765_432_812_000L)
@@ -118,6 +119,7 @@ class PhoneShots {
     private val none = HomeActions({ _, _ -> }, {}, {}, {}, {}, { _, _, _ -> })
 
     private fun shoot(locale: Locale, file: String) {
+        Brands.opener = { File("src/main/assets/brands", it).inputStream() }
         Locale.setDefault(locale)
         val list = sample()
         val clock = Clock(1_765_432_812_000L) // noch 18 s bis zum nächsten Code

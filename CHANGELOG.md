@@ -18,4 +18,4 @@
 - Verschlüsselt mit AES-256 und dem Sicherheitschip des Handys, Entsperren per Fingerabdruck, PIN oder Passwort, automatisches Sperren, keine Bildschirmfotos
 - Keine Internet-Berechtigung, kein Hintergrunddienst, null Akku bei geschlossener App
 - Sicherung mit eigenem Passwort, auf Wunsch nach jeder Änderung automatisch in eine Datei lokal oder in der Cloud (Drive, OneDrive, Nextcloud …); Import aus Aegis, 2FAS, Bitwarden
-- Übersicht als Liste, kompakt oder Kacheln in drei Größen, mit Gruppen, Suche, Anheften und eigener Reihenfolge; je Konto Farbe, Symbol, Emoji oder eigenes Bild
+- Übersicht als Liste, kompakt oder Kacheln in drei Größen, mit Gruppen, Suche, Anheften und eigener Reihenfolge; über 3.200 Logos offline eingebaut und automatisch erkannt, dazu je Konto Farbe, Symbol, Emoji oder eigenes Bild

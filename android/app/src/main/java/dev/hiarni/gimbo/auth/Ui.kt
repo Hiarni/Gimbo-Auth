@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -92,7 +93,7 @@ fun fmtWhen(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT,
 
 // ---------------------------------------------------------------- Symbole (Material-Pfade, 24 × 24)
 
-private fun icon(path: String) = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+fun icon(path: String) = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
     .addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black)).build()
 
 object Ic {
@@ -157,7 +158,20 @@ val PALETTE = listOf(
     Color(0xFF3BB56A), Color(0xFF17A89A), Color(0xFF2196D3), Color(0xFF4A5B7A), Color(0xFF8D6E63), Color(0xFF2C2A3A),
 )
 
-fun Entry.tint(): Color = PALETTE[if (color in PALETTE.indices) color else Math.floorMod(title.lowercase().hashCode(), PALETTE.size)]
+/** Farbe des Kontos: selbst gewählt, sonst die Markenfarbe des Logos, sonst aus dem Namen. */
+fun Entry.tint(brand: Brands.Brand? = brand()): Color = when {
+    color in PALETTE.indices -> PALETTE[color]
+    brand != null -> Color(brand.color)
+    else -> PALETTE[Math.floorMod(title.lowercase().hashCode(), PALETTE.size)]
+}
+
+private val logos = android.util.LruCache<String, ImageVector>(80)
+
+/** Logo als Vektor (zwischengespeichert, damit Liste und Suche nicht jedes Mal neu einlesen). */
+fun logo(slug: String): ImageVector? = logos[slug] ?: Brands.path(slug)?.let { p -> runCatching { icon(p) }.getOrNull() }?.also { logos.put(slug, it) }
+
+/** Weiß auf dunklen, fast schwarz auf hellen Markenfarben (z. B. Snapchat-Gelb). */
+fun onTint(bg: Color): Color = if (bg.luminance() > 0.55f) Color(0xFF16161D) else Color.White
 
 // ---------------------------------------------------------------- Bausteine (wie Gimbo Air)
 
@@ -332,23 +346,29 @@ fun Choice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 /** Rundes Symbol eines Eintrags: Bild, eingebautes Symbol, Text/Emoji oder Anfangsbuchstabe auf der Eintragsfarbe. */
 @Composable
 fun Avatar(e: Entry, size: Dp) {
+    val brand = remember(e.icon, e.issuer) { e.brand() }
+    val vec = remember(brand) { brand?.let { logo(it.slug) } }
     val bmp = remember(e.icon) {
         if (e.icon.startsWith("i:")) runCatching {
             val b = Crypt.unb64(e.icon.substring(2))
             BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()
         }.getOrNull() else null
     }
+    val bg = if (bmp != null) Color.White else e.tint(brand)
+    val fg = onTint(bg)
     Box(
-        Modifier.size(size).clip(CircleShape).background(if (bmp != null) Color.White else e.tint()),
+        Modifier.size(size).clip(CircleShape).background(bg)
+            .then(if (bg.luminance() > 0.85f) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         val glyph = if (e.icon.startsWith("g:")) Ic.glyphs[e.icon.substring(2)] else null
         when {
             bmp != null -> Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            glyph != null -> Icon(glyph, null, tint = Color.White, modifier = Modifier.size(size * 0.5f))
+            vec != null -> Icon(vec, brand?.title, tint = fg, modifier = Modifier.size(size * 0.5f))
+            glyph != null -> Icon(glyph, null, tint = fg, modifier = Modifier.size(size * 0.5f))
             else -> Text(
                 if (e.icon.startsWith("t:")) e.icon.substring(2) else e.title.trim().take(1).uppercase(),
-                color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp, maxLines = 1,
+                color = fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp, maxLines = 1,
             )
         }
     }

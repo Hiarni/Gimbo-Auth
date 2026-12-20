@@ -14,8 +14,9 @@ import javax.crypto.spec.SecretKeySpec
 // Reines Kotlin ohne Android, damit alles in Unit-Tests prüfbar ist.
 
 /**
- * Ein Konto. [icon]: "" = Anfangsbuchstabe, "g:<Name>" = eingebautes Symbol, "t:<Text>" = Emoji oder bis zu 2 Zeichen,
- * "i:<PNG base64>" = eigenes Bild. [color]: Index in die Farbtafel, -1 = aus dem Namen.
+ * Ein Konto. [icon]: "" = automatisch (Logo zum Anbieter, sonst Anfangsbuchstabe), "l:" = immer der Buchstabe,
+ * "b:<slug>" = gewähltes Logo, "g:<Name>" = eingebautes Symbol, "t:<Text>" = Emoji oder bis zu 2 Zeichen,
+ * "i:<Bild base64>" = eigenes Bild. [color]: Index in die Farbtafel, -1 = aus dem Namen.
  */
 data class Entry(
     val id: String = UUID.randomUUID().toString(),

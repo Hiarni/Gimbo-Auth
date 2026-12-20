@@ -12,7 +12,7 @@ Codes für GitHub, Google, Microsoft, Bank und alles mit „Authenticator-App“
 
 [Download](../../releases/latest) · [Sicher](#sicher) · [Sparsam](#sparsam) · [Funktionen](#funktionen) · [Sicherung](#sicherung-und-cloud) · [Einrichten](#einrichten) · [Bauen](#bauen) · [Änderungen](CHANGELOG.md)
 
-<sub>Android ab 8 · Deutsch und Englisch · 2,4 MB</sub>
+<sub>Android ab 8 · Deutsch und Englisch · 4,4 MB</sub>
 
 </div>
 
@@ -23,7 +23,7 @@ Codes für GitHub, Google, Microsoft, Bank und alles mit „Authenticator-App“
 - **Keine Internet-Berechtigung.** Gimbo Auth kann gar nicht ins Netz. Deine Schlüssel verlassen das Handy nur als verschlüsselte Datei, die du selbst speicherst. Der Bau auf GitHub prüft jede APK darauf.
 - **Entsperren mit Fingerabdruck, PIN oder Passwort.** Der Fingerabdruck gibt einen Schlüssel im Sicherheitschip des Handys frei, kein bloßes „ja/nein“.
 - **Sicherung in die Cloud deiner Wahl.** Nach jeder Änderung automatisch in eine Datei in Drive, OneDrive, Nextcloud, Dropbox oder lokal, mit eigenem Passwort verschlüsselt.
-- **Schön und anpassbar.** Liste, kompakt oder Kacheln in drei Größen; eigene Farben, Symbole, Emojis oder Bilder; Gruppen, Anheften, Ziehen zum Anordnen.
+- **Schön und anpassbar.** Über 3.200 Logos eingebaut und automatisch erkannt (GitHub, Google, Steam …), ganz ohne Netz. Liste, kompakt oder Kacheln in drei Größen; eigene Farben, Symbole, Emojis oder Bilder; Gruppen, Anheften, Ziehen zum Anordnen.
 - **Null Akku im Hintergrund.** Kein Dienst, kein Autostart, keine Benachrichtigung. Läuft nur, solange du hinschaust.
 
 ## Sicher
@@ -45,7 +45,7 @@ Ein Authenticator braucht weder Netz noch Hintergrund: Der Code wird aus Uhrzeit
 - **Im Hintergrund: nichts.** Kein Dienst, kein Wecker, kein Autostart. Geschlossen verbraucht die App null Akku.
 - **Offen: nur das Nötige.** Die Codes werden einmal je 30 Sekunden berechnet, die Liste einmal je Sekunde aktualisiert. Nur die kleinen Ringe laufen flüssig mit, und auch die nur, solange die App im Vordergrund ist. Sind die Animationen am Handy aus (Akkusparmodus, Bedienungshilfen), tickt alles nur noch einmal je Sekunde.
 - **Kamera nur beim Scannen**, mit 720p statt voller Auflösung, und es wird immer nur das neueste Bild ausgewertet. Nach dem Treffer geht sie sofort aus.
-- **Klein:** 2,4 MB, Start ohne Wartezeit.
+- **Klein:** 4,4 MB samt aller Logos. Die Logos werden nur bei Bedarf geladen, nicht alle beim Start.
 
 ## Funktionen
 
@@ -54,7 +54,7 @@ Ein Authenticator braucht weder Netz noch Hintergrund: Der Code wird aus Uhrzeit
 | **Hinzufügen** | QR-Code scannen (mit Licht), QR-Code aus einem Bild oder Bildschirmfoto, von Hand mit dem Schlüssel. Auch der Export aus Google Authenticator (alle Konten auf einmal) |
 | **Codes** | Zeit-Codes (TOTP) und Zähler-Codes (HOTP), SHA-1/256/512, 6 bis 8 Stellen, beliebige Dauer. Tippen kopiert. In den letzten 5 Sekunden wird der Code rot, und der nächste steht schon darunter |
 | **Übersicht** | Liste, kompakt oder Kacheln, jeweils klein, normal oder groß. Sortieren nach eigener Reihenfolge (Ziehen am Griff), A bis Z oder am häufigsten genutzt. Gruppen als Filter oben, Suche nach Anbieter, Konto oder Gruppe, wichtige Konten oben anheften |
-| **Aussehen je Konto** | 12 Farben oder automatisch, 18 Symbole, Emoji oder bis zu 2 Zeichen, eigenes Bild aus der Galerie (ohne Speicher-Berechtigung). Vorschau mit dem echten Code beim Bearbeiten |
+| **Aussehen je Konto** | Logo automatisch passend zum Anbieter oder selbst gesucht (über 3.200 Marken, offline, Markenfarbe als Hintergrund). Fehlt eines (z. B. Microsoft, Amazon, Banken): 12 Farben oder automatisch, 18 Symbole, Emoji oder bis zu 2 Zeichen, eigenes Bild aus der Galerie (ohne Speicher-Berechtigung). Vorschau mit dem echten Code beim Bearbeiten |
 | **Darstellung** | Hell, dunkel oder wie das Handy. Kontoname zeigen oder nicht, Codes verbergen, nächsten Code zeigen |
 | **Sicherung** | Jetzt sichern oder automatisch nach jeder Änderung, lokal oder in eine Cloud-App. Wiederherstellen ohne Doppelte |
 | **Import** | Gimbo-Auth-Sicherung, Google Authenticator (QR-Export), otpauth-Listen aus Aegis, 2FAS, Bitwarden und anderen |
@@ -84,9 +84,9 @@ So braucht Gimbo Auth selbst weder Internet noch Zugangsdaten zu deiner Cloud.
 ## Lizenz und Rechtliches
 
 - **Lizenz:** Gimbo Auth steht unter der [MIT-Lizenz](LICENSE). Nutzen, ändern und weitergeben ist erlaubt, solange der Copyright-Hinweis erhalten bleibt. Die Software wird ohne Gewähr bereitgestellt.
-- **Drittanbieter:** AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (alle Apache-2.0).
+- **Drittanbieter:** AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (alle Apache-2.0). Logos aus [Simple Icons](https://simpleicons.org) (CC0); nur Logos ohne eigene Lizenzauflage sind enthalten.
 - **Datenschutz:** Keine Telemetrie, kein Konto, kein Internet. Alles bleibt auf deinem Handy, außer den Sicherungen, die du selbst speicherst.
-- **Markennamen** in den Bildern (GitHub, Google, Microsoft, Steam, Nextcloud) sind nur Beispiele für Konten und gehören ihren Inhabern.
+- **Markennamen und Logos** gehören ihren Inhabern. Sie dienen nur dazu, die eigenen Konten wiederzuerkennen, und bedeuten keine Verbindung zu oder Unterstützung durch die Marken.
 
 ## Bauen
 

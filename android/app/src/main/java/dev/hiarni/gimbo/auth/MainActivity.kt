@@ -98,6 +98,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         Vault.init(this)
         Vault.appContext = applicationContext
+        val assets = applicationContext.assets
+        Brands.opener = { assets.open("brands/$it") }
+        Thread { Brands.preload() }.apply { priority = Thread.MIN_PRIORITY }.start() // Logo-Liste vorab, ohne die Oberfläche aufzuhalten
         // Schutz gegen Overlays, die Tipps auf die Ziffern umlenken (Tapjacking)
         window.decorView.filterTouchesWhenObscured = true
         secure(!Vault.settings.shots)
