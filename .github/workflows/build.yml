@@ -58,10 +58,11 @@ jobs:
           inline=$(git grep -lE '(gimboStorePassword *= *[^ ]|(store|key)Password *= *")' -- ':!.github/workflows' || true)
           [ -z "$files$inline" ] || { echo "::error::Geheimes im Repo gefunden: $files $inline"; exit 1; }
 
+      # Paparazzi 2 (Screenshots in den Tests) braucht Java 21 oder neuer
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v4
 

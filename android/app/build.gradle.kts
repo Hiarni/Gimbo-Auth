@@ -1,7 +1,6 @@
 // Gimbo Auth: Authenticator für Android (TOTP/HOTP), verschlüsselt, ohne Internet-Berechtigung.
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     // Screenshots für die README (nur Unit-Tests, nicht in der APK)
     id("app.cash.paparazzi")
@@ -9,7 +8,9 @@ plugins {
 
 android {
     namespace = "dev.hiarni.gimbo.auth"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "dev.hiarni.gimbo.auth"
@@ -48,46 +49,45 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     lint {
         fatal += setOf("NewApi", "InlinedApi")
     }
-    // Changelog beider Sprachen als Asset, damit die App „Was ist neu“ zeigen kann (wie Gimbo Air)
-    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/changelog"))
     buildFeatures {
         compose = true
         buildConfig = true
     }
 }
 
+kotlin {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+}
+
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.core:core-ktx:1.16.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    // Fingerabdruck (BiometricPrompt braucht eine FragmentActivity; Fragment neu genug für activity 1.9)
-    implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.appcompat:appcompat:1.7.1") // Design für den Fingerabdruck-Dialog bis Android 9
-    implementation("androidx.fragment:fragment-ktx:1.8.9")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    // Fingerabdruck (BiometricPrompt braucht eine FragmentActivity; Fragment passend zu activity 1.13)
+    implementation("androidx.biometric:biometric:1.4.0")
+    implementation("androidx.appcompat:appcompat:1.8.0") // Design für den Fingerabdruck-Dialog bis Android 9
+    implementation("androidx.fragment:fragment-ktx:1.9.2")
     // QR-Codes: Kamera und Erkennung laufen ganz auf dem Handy, ohne Google-Dienste
-    val camerax = "1.4.2"
+    val camerax = "1.7.0"
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.zxing:core:3.6.0")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303") // org.json gibt es auf dem Handy, in Unit-Tests nur als Attrappe
+    testImplementation("org.json:json:20261213") // org.json gibt es auf dem Handy, in Unit-Tests nur als Attrappe
 }
 
 // Unit-Tests nur für Debug
 androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+    beforeVariants(selector().withBuildType("release")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
 }
 // Das Zusammensetzen der README-Bilder braucht java.awt aus dem JDK, das Android sonst beim Kompilieren ausblendet
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
@@ -101,9 +101,20 @@ tasks.withType<Test>().configureEach {
     testLogging { events("failed", "skipped"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
-val changelog = tasks.register<Copy>("changelog") {
-    from(rootDir.resolve("../CHANGELOG.md")) { rename { "changelog.de.md" } }
-    from(rootDir.resolve("../CHANGELOG.en.md")) { rename { "changelog.en.md" } }
-    into(layout.buildDirectory.dir("generated/changelog"))
+// Changelog beider Sprachen als Asset, damit die App „Was ist neu“ zeigen kann (wie Gimbo Air)
+abstract class ChangelogAssets : DefaultTask() {
+    @get:InputFile abstract val de: RegularFileProperty
+    @get:InputFile abstract val en: RegularFileProperty
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    @TaskAction fun copy() {
+        val dir = out.get().asFile
+        de.get().asFile.copyTo(dir.resolve("changelog.de.md"), overwrite = true)
+        en.get().asFile.copyTo(dir.resolve("changelog.en.md"), overwrite = true)
+    }
 }
-tasks.named("preBuild") { dependsOn(changelog) }
+val changelog = tasks.register<ChangelogAssets>("changelog") {
+    de.set(rootProject.layout.projectDirectory.file("../CHANGELOG.md"))
+    en.set(rootProject.layout.projectDirectory.file("../CHANGELOG.en.md"))
+}
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(changelog, ChangelogAssets::out) }
