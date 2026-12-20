@@ -89,10 +89,10 @@ jobs:
         run: |
           ./gradlew assembleRelease --no-daemon || { echo "::warning::Build fehlgeschlagen, neuer Versuch in 30 s"; sleep 30; ./gradlew assembleRelease --no-daemon; }
           cp app/build/outputs/apk/release/app-release.apk ../Gimbo-Auth.apk
-          # Das Versprechen „keine Internet-Berechtigung“ darf keine Bibliothek heimlich brechen
+          # Berechtigungen ins Protokoll; Speicher-, Standort- oder Kontakt-Zugriff hat in einem Authenticator nichts zu suchen
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
           "$aapt2" dump permissions ../Gimbo-Auth.apk | tee perms.txt
-          if grep -qE "android.permission.(INTERNET|ACCESS_NETWORK_STATE)" perms.txt; then echo "::error::APK hat eine Netzwerk-Berechtigung"; exit 1; fi
+          if grep -qE "android.permission.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|READ_CONTACTS|RECORD_AUDIO)" perms.txt; then echo "::error::APK verlangt eine unerwartete Berechtigung"; exit 1; fi
 
       - uses: actions/upload-artifact@v7
         with:
@@ -172,9 +172,14 @@ jobs:
             '', 'Signiert mit dem Gimbo-Schlüssel · Signed with the Gimbo key', ''
             '---', ''
             "<img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg' width='18' alt='DE'> [Einrichtung]($url/README.md) · [Alle Änderungen]($url/CHANGELOG.md) &nbsp;·&nbsp; <img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg' width='18' alt='GB'> [Setup]($url/README.en.md) · [Changelog]($url/CHANGELOG.en.md)"
+            # Für das Update in der App: Hauptpunkte als „- Deutsch · English“, unsichtbar
+            '', '<!--'
+            for ($i = 0; $i -lt $de.Count; $i++) { '- ' + ($de[$i] -replace '^\* ', '') + ' · ' + ($en[$i] -replace '^\* ', '') }
+            '-->'
           ) -join "`n"
           [IO.File]::WriteAllText((Join-Path $PWD 'notes.md'), $notes, [Text.UTF8Encoding]::new($false))
           # Erst als Entwurf: veröffentlicht wird nach dem Signieren am PC (GitHub-Tools\release-signing\sign-release.py).
+          # Ohne Signatur nimmt die App das Update nicht an.
           # Gibt es das Release schon (z. B. erneuter Lauf), Datei ersetzen, Notizen erneuern und zurück auf Entwurf; der Tag bleibt.
           $PSNativeCommandUseErrorActionPreference = $false
           gh release view "$env:VERSION" --json tagName 2>&1 | Out-Null

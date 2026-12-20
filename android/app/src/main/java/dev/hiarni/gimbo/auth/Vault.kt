@@ -402,6 +402,8 @@ data class Settings(
     val backupError: Boolean = false,
     val group: String = "",        // gewählter Gruppen-Filter ("" = alle)
     val size: Int = 1,             // Größe der Karten: 0 klein, 1 normal, 2 groß
+    val updates: Boolean = true,   // beim Öffnen nach App-Updates fragen (höchstens alle 3 Stunden)
+    val webLogos: Boolean = false, // fehlende Logos neuer Konten von der Website des Dienstes laden
 ) {
     /** Faktor für Code, Symbol, Ring und Abstände der Karten. */
     val scale get() = when (size) { 0 -> 0.86f; 2 -> 1.2f; else -> 1f }
@@ -409,14 +411,14 @@ data class Settings(
     fun save(p: SharedPreferences) = p.edit()
         .putInt("theme", theme).putInt("layout", layout).putInt("sort", sort).putBoolean("hide", hide).putBoolean("next", next)
         .putBoolean("showName", showName).putInt("autoLock", autoLock).putBoolean("shots", shots).putString("backupUri", backupUri)
-        .putLong("backupAt", backupAt).putBoolean("backupError", backupError).putString("group", group).putInt("size", size).apply()
+        .putLong("backupAt", backupAt).putBoolean("backupError", backupError).putString("group", group).putInt("size", size).putBoolean("updates", updates).putBoolean("webLogos", webLogos).apply()
 
     companion object {
         fun load(p: SharedPreferences) = Settings(
             p.getInt("theme", 0), p.getInt("layout", 0), p.getInt("sort", 0), p.getBoolean("hide", false), p.getBoolean("next", true),
             p.getBoolean("showName", true), p.getInt("autoLock", 0), p.getBoolean("shots", false), p.getString("backupUri", "")!!,
             p.getLong("backupAt", 0), p.getBoolean("backupError", false), p.getString("group", "")!!,
-            p.getInt("size", 1).coerceIn(0, 2),
+            p.getInt("size", 1).coerceIn(0, 2), p.getBoolean("updates", true), p.getBoolean("webLogos", false),
         )
     }
 }

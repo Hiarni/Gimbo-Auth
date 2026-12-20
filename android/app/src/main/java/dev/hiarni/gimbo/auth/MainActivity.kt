@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
 import android.os.PersistableBundle
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -180,17 +181,54 @@ class MainActivity : FragmentActivity() {
         var imageTarget by remember { mutableStateOf<((String) -> Unit)?>(null) }
         val show: (String, String?, (() -> Unit)?) -> Unit = { s, a, r -> snack = Snack(s, a, r) }
         snackSink = { show(it, null, null) }
+        Updater.onConfirm = {
+            // Nur wenn die App gerade zu sehen ist: Aus dem Hintergrund zeigt Android die Bestätigung ohnehin nicht,
+            // und ein Aufschub würde dann die Sperre beim Zurückkommen verhindern
+            runOnUiThread { if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) expectReturn = true }
+        }
         Vault.onWriteError = { show(t("Speichern fehlgeschlagen. Ist der Speicher voll?", "Saving failed. Is the storage full?"), null, null) }
         editing = screen is Screen.Edit
         val bioAvailable = remember(resumedCount) { bioAvailable }
+        // Nach dem Entsperren höchstens alle 3 Stunden bei GitHub nach einem Update fragen (nur bei offener App)
+        val unlocked = Vault.unlocked
+        LaunchedEffect(unlocked, Vault.settings.updates) {
+            if (unlocked && Vault.settings.updates) withContext(Dispatchers.IO) { Updater.checkIfDue(applicationContext) }
+        }
+        fun install() {
+            (Updater.state as? UpdateState.Confirm)?.let { c ->
+                expectReturn = true
+                runCatching { startActivity(c.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { expectReturn = false }
+                return
+            }
+            if (!packageManager.canRequestPackageInstalls()) {
+                expectReturn = true
+                show(t("Erlaube Gimbo Auth das Installieren, dann noch einmal tippen", "Allow Gimbo Auth to install, then tap again"), null, null)
+                runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+                return
+            }
+            // Kein Aufschub der Sperre beim Laden: nur kurz vor Androids Bestätigung (Updater.onConfirm)
+            scope.launch(Dispatchers.IO) { Updater.install(applicationContext) }
+        }
         val shots = Vault.settings.shots
         LaunchedEffect(shots) { secure(!shots) }
 
         // ------------------------------------------------ Hinzufügen
 
         fun added(list: List<Entry>) {
-            val (merged, n) = Backup.merge(Vault.entries, list)
+            val before = Vault.entries
+            val (merged, n) = Backup.merge(before, list)
             if (!Vault.update(merged)) { show(t("Gesperrt, nichts übernommen", "Locked, nothing added"), null, null); return }
+            // Auf Wunsch: fehlende Logos neuer Konten einmal von der Website des Dienstes holen (nur bei „automatisch“)
+            if (Vault.settings.webLogos) {
+                val fresh = merged.filter { m -> before.none { it.id == m.id } && m.icon.isEmpty() && Brands.match(m.issuer) == null }
+                scope.launch {
+                    for (e in fresh) {
+                        val site = WebIcon.clean(e.issuer) ?: continue // automatisch nur, wenn der Anbieter schon eine Adresse ist, nie geraten
+                        val b64 = withContext(Dispatchers.IO) { runCatching { WebIcon.fetch(site)?.toIcon() }.getOrNull() } ?: continue
+                        Vault.update(Vault.entries.map { if (it.id == e.id && it.icon.isEmpty()) it.copy(icon = "i:$b64") else it })
+                    }
+                }
+            }
             show(
                 when {
                     list.isEmpty() -> t("Keine Konten gefunden", "No accounts found")
@@ -220,7 +258,7 @@ class MainActivity : FragmentActivity() {
         val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             val target = imageTarget
             if (uri != null && target != null) scope.launch {
-                val b64 = withContext(Dispatchers.Default) { loadBitmap(uri, 512)?.let { iconPng(it) } }
+                val b64 = withContext(Dispatchers.Default) { loadBitmap(uri, 512)?.toIcon() }
                 if (b64 != null) target(b64) else show(t("Bild konnte nicht geladen werden", "Couldn't load the picture"), null, null)
             }
         }
@@ -322,6 +360,7 @@ class MainActivity : FragmentActivity() {
                                 settings = { screen = Screen.Settings },
                                 reorder = { screen = Screen.Reorder },
                                 snack = show,
+                                install = ::install,
                             ),
                         )
                         Screen.Settings -> {
@@ -337,6 +376,10 @@ class MainActivity : FragmentActivity() {
                                     chooseAutoBackup = { launch { chooseAuto.launch("gimbo-auth-auto.gimboauth") } },
                                     restore = { launch { openFile.launch(arrayOf("*/*")) } },
                                     version = BuildConfig.VERSION_NAME,
+                                    update = {
+                                        if (Updater.infoOf(Updater.state) != null) install()
+                                        else scope.launch(Dispatchers.IO) { Updater.check(applicationContext) }
+                                    },
                                 ),
                             ) { screen = Screen.Home }
                         }
@@ -360,7 +403,10 @@ class MainActivity : FragmentActivity() {
                                 pickImage = { target -> imageTarget = target; launch { pickIcon.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
                                 onSave = { e ->
                                     if (s.fresh) added(listOf(e))
-                                    else Vault.update(Vault.entries.map { if (it.id == e.id) e else it })
+                                    else Vault.update(Vault.entries.map {
+                                        // Symbol im Editor nicht geändert: was inzwischen dazukam (Logo aus dem Netz), bleibt
+                                        if (it.id != e.id) it else if (e.icon == s.entry?.icon) e.copy(icon = it.icon) else e
+                                    })
                                     screen = Screen.Home
                                 },
                                 onDelete = {
@@ -453,17 +499,6 @@ class MainActivity : FragmentActivity() {
         while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= max) sample *= 2
         contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
     }.getOrNull()
-
-    /** Quadratisch zugeschnitten, 128 px, als WebP (verlustbehaftet, mit Transparenz; ~5 statt ~35 KB) in Base64. Liegt verschlüsselt im Tresor und in der Sicherung. */
-    private fun iconPng(b: Bitmap): String {
-        val side = minOf(b.width, b.height)
-        val sq = Bitmap.createBitmap(b, (b.width - side) / 2, (b.height - side) / 2, side, side)
-        val small = Bitmap.createScaledBitmap(sq, 128, 128, true)
-        val out = ByteArrayOutputStream()
-        @Suppress("DEPRECATION")
-        small.compress(if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP, 85, out)
-        return Crypt.b64(out.toByteArray())
-    }
 }
 
 /** Höchstens [limit] Bytes lesen (Schutz gegen riesige Dateien beim Import). */

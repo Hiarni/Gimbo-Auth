@@ -16,6 +16,6 @@
 
 - First version: time and counter codes (TOTP/HOTP) with SHA-1/256/512, add by QR code, picture or manually, also the Google Authenticator export
 - Encrypted with AES-256 and the phone's security chip, unlock with fingerprint, PIN or password, auto lock, no screenshots
-- No internet permission, no background service, zero battery while the app is closed
+- Accounts never go online, no background service, zero battery while the app is closed; one-tap updates in the app, only with a Gimbo signature
 - Backup with its own password, optionally after every change into a file locally or in the cloud (Drive, OneDrive, Nextcloud …); import from Aegis, 2FAS, Bitwarden
-- Overview as list, compact or tiles in three sizes, with groups, search, pinning and own order; over 3,200 logos built in offline and detected automatically, plus per account a color, icon, emoji or your own picture
+- Overview as list, compact or tiles in three sizes, with groups, search, pinning and own order; over 3,200 logos built in offline and detected automatically, missing ones from the service's website if you want, plus per account a color, icon, emoji or your own picture

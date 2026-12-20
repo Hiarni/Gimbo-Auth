@@ -30,7 +30,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -127,6 +133,8 @@ object Ic {
 
     // Eingebaute Symbole für Einträge (allgemein, keine Markenzeichen)
     val Mail = icon("M20,4H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM20,8l-8,5 -8,-5V6l8,5 8,-5v2z")
+    val Download = icon("M5,20h14v-2H5v2zM19,9h-4V3H9v6H5l7,7 7,-7z")
+    val Globe = icon("M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM11,19.93c-3.95,-0.49 -7,-3.85 -7,-7.93 0,-0.62 0.08,-1.21 0.21,-1.79L9,15v1c0,1.1 0.9,2 2,2v1.93zM17.9,17.39c-0.26,-0.81 -1,-1.39 -1.9,-1.39h-1v-3c0,-0.55 -0.45,-1 -1,-1L8,12v-2h2c0.55,0 1,-0.45 1,-1L11,7h2c1.1,0 2,-0.9 2,-2v-0.41c2.93,1.19 5,4.06 5,7.41 0,2.08 -0.8,3.97 -2.1,5.39z")
     val Cloud = icon("M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96z")
     val Game = icon("M21.58,16.09l-1.09,-7.66C20.21,6.46 18.52,5 16.53,5H7.47C5.48,5 3.79,6.46 3.51,8.43l-1.09,7.66C2.2,17.63 3.39,19 4.94,19c0.68,0 1.32,-0.27 1.8,-0.75L9,16h6l2.25,2.25c0.48,0.48 1.13,0.75 1.8,0.75C20.61,19 21.8,17.63 21.58,16.09zM11,11H9v2H8v-2H6v-1h2V8h1v2h2V11zM15,10c-0.55,0 -1,-0.45 -1,-1c0,-0.55 0.45,-1 1,-1s1,0.45 1,1C16,9.55 15.55,10 15,10zM17,13c-0.55,0 -1,-0.45 -1,-1c0,-0.55 0.45,-1 1,-1s1,0.45 1,1C18,12.55 17.55,13 17,13z")
     val Cart = icon("M7,18c-1.1,0 -1.99,0.9 -1.99,2S5.9,22 7,22s2,-0.9 2,-2 -0.9,-2 -2,-2zM1,2v2h2l3.6,7.59 -1.35,2.45c-0.16,0.28 -0.25,0.61 -0.25,0.96 0,1.1 0.9,2 2,2h12v-2H7.42c-0.14,0 -0.25,-0.11 -0.25,-0.25l0.03,-0.12 0.9,-1.63h7.45c0.75,0 1.41,-0.41 1.75,-1.03l3.58,-6.49c0.08,-0.14 0.12,-0.31 0.12,-0.48 0,-0.55 -0.45,-1 -1,-1H5.21l-0.94,-2H1zM17,18c-1.1,0 -1.99,0.9 -1.99,2s0.89,2 1.99,2 2,-0.9 2,-2 -0.9,-2 -2,-2z")
@@ -167,8 +175,16 @@ fun Entry.tint(brand: Brands.Brand? = brand()): Color = when {
 
 private val logos = android.util.LruCache<String, ImageVector>(80)
 
-/** Logo als Vektor (zwischengespeichert, damit Liste und Suche nicht jedes Mal neu einlesen). */
+/** Logo als Vektor (zwischengespeichert). Liest beim ersten Mal eine Datei: nur im Hintergrund aufrufen, in der Oberfläche [rememberLogo]. */
 fun logo(slug: String): ImageVector? = logos[slug] ?: Brands.path(slug)?.let { p -> runCatching { icon(p) }.getOrNull() }?.also { logos.put(slug, it) }
+
+/** Logo für die Oberfläche: sofort aus dem Zwischenspeicher, sonst im Hintergrund geladen (die Liste ruckelt nicht). */
+@Composable
+fun rememberLogo(slug: String?): ImageVector? {
+    var vec by remember(slug) { mutableStateOf(slug?.let { logos[it] }) }
+    LaunchedEffect(slug) { if (vec == null && slug != null) vec = withContext(Dispatchers.IO) { logo(slug) } }
+    return vec
+}
 
 /** Weiß auf dunklen, fast schwarz auf hellen Markenfarben (z. B. Snapchat-Gelb). */
 fun onTint(bg: Color): Color = if (bg.luminance() > 0.55f) Color(0xFF16161D) else Color.White
@@ -347,7 +363,7 @@ fun Choice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 fun Avatar(e: Entry, size: Dp) {
     val brand = remember(e.icon, e.issuer) { e.brand() }
-    val vec = remember(brand) { brand?.let { logo(it.slug) } }
+    val vec = rememberLogo(brand?.slug)
     val bmp = remember(e.icon) {
         if (e.icon.startsWith("i:")) runCatching {
             val b = Crypt.unb64(e.icon.substring(2))
@@ -365,6 +381,7 @@ fun Avatar(e: Entry, size: Dp) {
         when {
             bmp != null -> Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             vec != null -> Icon(vec, brand?.title, tint = fg, modifier = Modifier.size(size * 0.5f))
+            brand != null -> Unit // Logo lädt gerade: nur die Markenfarbe, kein Buchstabe, der gleich wieder verschwindet
             glyph != null -> Icon(glyph, null, tint = fg, modifier = Modifier.size(size * 0.5f))
             else -> Text(
                 if (e.icon.startsWith("t:")) e.icon.substring(2) else e.title.trim().take(1).uppercase(),
@@ -394,5 +411,39 @@ fun TimerRing(period: Int, now: () -> Long, size: Dp = 26.dp, seconds: Int? = nu
             )
         }
         if (seconds != null) Text("$seconds", fontSize = (size.value * 0.36f).sp, color = c.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Hinweis oben in der Liste: Update ist da, lädt, wird installiert oder ist fehlgeschlagen (Muster aus Gimbo Air). */
+@Composable
+fun UpdateCard(state: UpdateState, onInstall: () -> Unit) {
+    val info = Updater.infoOf(state) ?: return
+    val c = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 10.dp).clip(RoundedCornerShape(22.dp)).background(c.primaryContainer).padding(14.dp, 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Ic.Download, null, tint = c.primary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t("Update ${info.version} ist da", "Update ${info.version} is here"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface)
+            Text(
+                when (state) {
+                    is UpdateState.Downloading -> t("Lädt … ${(state.progress * 100).toInt()} %", "Downloading … ${(state.progress * 100).toInt()} %")
+                    is UpdateState.Installing -> t("Wird installiert …", "Installing …")
+                    is UpdateState.Confirm -> t("Wartet auf deine Bestätigung", "Waiting for your confirmation")
+                    is UpdateState.Failed -> state.message
+                    else -> info.notes.firstOrNull() ?: ""
+                },
+                fontSize = 12.sp, color = c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (state is UpdateState.Available || state is UpdateState.Failed || state is UpdateState.Confirm) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                if (state is UpdateState.Confirm) t("Bestätigen", "Confirm") else t("Installieren", "Install"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = c.onPrimary,
+                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(c.primary).clickable(onClick = onInstall).padding(14.dp, 8.dp),
+            )
+        }
     }
 }

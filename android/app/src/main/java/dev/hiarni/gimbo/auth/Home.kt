@@ -116,6 +116,7 @@ class HomeActions(
     val settings: () -> Unit,
     val reorder: () -> Unit,
     val snack: (String, String?, (() -> Unit)?) -> Unit,
+    val install: () -> Unit = {},
 )
 
 enum class AddWay { Scan, Image, Manual, Import }
@@ -161,6 +162,7 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
                 }
                 RoundAction(Ic.Settings, t("Einstellungen", "Settings"), a.settings)
             }
+            if (!searching) UpdateCard(Updater.state, a.install)
             if (groups.isNotEmpty() && !searching) {
                 LazyRow(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item { Pill(t("Alle", "All"), group.isEmpty()) { Vault.editSettings { it.copy(group = "") } } }

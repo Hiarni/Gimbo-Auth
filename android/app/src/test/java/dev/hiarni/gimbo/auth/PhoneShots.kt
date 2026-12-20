@@ -103,6 +103,7 @@ class PhoneShots {
     /** Nur zum Ansehen (nicht in der README): Größen klein, normal, groß als Liste und Kacheln, nach build/. */
     @Test fun groessen() {
         Brands.opener = { File("src/main/assets/brands", it).inputStream() }
+        listOf("github", "google", "steam", "nextcloud").forEach { logo(it) }
         Locale.setDefault(Locale.GERMAN)
         val list = sample()
         val clock = Clock(1_765_432_812_000L)
@@ -120,6 +121,7 @@ class PhoneShots {
 
     private fun shoot(locale: Locale, file: String) {
         Brands.opener = { File("src/main/assets/brands", it).inputStream() }
+        listOf("github", "google", "steam", "nextcloud").forEach { logo(it) } // vorab, sonst lädt die Oberfläche sie erst nach dem Bild
         Locale.setDefault(locale)
         val list = sample()
         val clock = Clock(1_765_432_812_000L) // noch 18 s bis zum nächsten Code

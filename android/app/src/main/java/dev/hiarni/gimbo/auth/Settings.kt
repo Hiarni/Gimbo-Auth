@@ -35,6 +35,8 @@ class SettingsActions(
     val chooseAutoBackup: () -> Unit,
     val restore: () -> Unit,
     val version: String,
+    /** Nach Updates suchen, oder ein gefundenes installieren. */
+    val update: () -> Unit = {},
 )
 
 private val LOCK_TIMES = listOf(0, 30, 60, 300, 900)
@@ -100,6 +102,11 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
             SettingRow(Ic.Mail, t("Kontoname zeigen", "Show account name"), t("Unter dem Anbieter, z. B. die E-Mail-Adresse", "Below the service, e.g. the email address")) {
                 AuthSwitch(s.showName) { on -> Vault.editSettings { it.copy(showName = on) } }
             }
+            SettingRow(
+                Ic.Globe, t("Fehlende Logos aus dem Netz", "Missing logos from the web"),
+                t("Für neue Konten ohne eingebautes Logo das Symbol einmal von der Website des Dienstes laden. Nur diese erfährt davon.",
+                    "For new accounts without a built-in logo, load the icon once from the service's website. Only that site learns about it."),
+            ) { AuthSwitch(s.webLogos) { on -> Vault.editSettings { it.copy(webLogos = on) } } }
 
             GroupTitle(t("Sicherung", "Backup"))
             SettingRow(
@@ -134,10 +141,38 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 t("Öffnen", "Open"), a.restore,
             )
 
+            GroupTitle(t("Updates", "Updates"))
+            val up = Updater.state
+            val info = Updater.infoOf(up)
+            SettingRow(
+                Ic.Download, "Gimbo Auth ${a.version}",
+                when (up) {
+                    UpdateState.Checking -> t("Suche nach Updates …", "Checking for updates …")
+                    UpdateState.UpToDate -> t("Aktuell", "Up to date")
+                    is UpdateState.Available -> t("Update ${up.info.version} ist da", "Update ${up.info.version} is here")
+                    is UpdateState.Downloading -> t("Lädt … ${(up.progress * 100).toInt()} %", "Downloading … ${(up.progress * 100).toInt()} %")
+                    is UpdateState.Installing -> t("Wird installiert …", "Installing …")
+                    is UpdateState.Confirm -> t("Wartet auf deine Bestätigung", "Waiting for your confirmation")
+                    is UpdateState.Failed -> up.message
+                    UpdateState.Idle -> t("Updates kommen signiert von GitHub", "Updates come signed from GitHub")
+                },
+                warn = up is UpdateState.Failed,
+                action = when {
+                    up is UpdateState.Checking || up is UpdateState.Downloading || up is UpdateState.Installing -> null
+                    info != null -> t("Installieren", "Install")
+                    else -> t("Suchen", "Check")
+                },
+                onClick = a.update,
+            )
+            SettingRow(
+                Ic.Refresh, t("Automatisch nach Updates suchen", "Check for updates automatically"),
+                t("Beim Öffnen, höchstens alle 3 Stunden. Fragt nur GitHub, kein Hintergrund.", "When opening, at most every 3 hours. Only asks GitHub, nothing in the background."),
+            ) { AuthSwitch(s.updates) { on -> Vault.editSettings { it.copy(updates = on) } } }
+
             GroupTitle(t("Über", "About"))
             SettingRow(
-                Ic.Info, "Gimbo Auth ${a.version}",
-                t("Quelloffen (MIT) · keine Internet-Berechtigung, keine Werbung, kein Tracking", "Open source (MIT) · no internet permission, no ads, no tracking"),
+                Ic.Info, "Gimbo Auth",
+                t("Quelloffen (MIT) · keine Werbung, kein Tracking, der Tresor geht nie ins Netz", "Open source (MIT) · no ads, no tracking, the vault never goes online"),
                 "GitHub", { uri.openUri("https://github.com/Hiarni/Gimbo-Auth") },
             )
         }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +57,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.BreakIterator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Feld im Auth-Look (runde Ecken, Lila beim Tippen). */
 @Composable
@@ -175,7 +180,7 @@ fun EditScreen(
             Label(t("Symbol", "Icon"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Automatisch: passendes Logo zum Anbieter, sonst der Anfangsbuchstabe
-                val auto = remember(issuer) { Brands.match(issuer)?.let { logo(it.slug) } }
+                val auto = rememberLogo(remember(issuer) { Brands.match(issuer)?.slug })
                 IconChoice(icon == "", t("Automatisch", "Automatic"), { icon = ""; text = "" }) {
                     if (auto != null) Icon(auto, null, tint = Color.White, modifier = Modifier.size(20.dp))
                     else Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -183,7 +188,7 @@ fun EditScreen(
                 IconChoice(icon == "l:", t("Buchstabe", "Letter"), { icon = "l:"; text = "" }) {
                     Text(draft.title.take(1).uppercase().ifBlank { "A" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 }
-                val chosen = if (icon.startsWith("b:")) remember(icon) { logo(icon.substring(2)) } else null
+                val chosen = rememberLogo(if (icon.startsWith("b:")) icon.substring(2) else null)
                 IconChoice(icon.startsWith("b:"), t("Logo wählen", "Choose logo"), { picking = true }) {
                     Icon(chosen ?: Ic.Search, null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
@@ -226,7 +231,7 @@ fun EditScreen(
             }
         }
     }
-    if (picking) LogoPicker(issuer, { slug -> icon = "b:$slug"; text = ""; picking = false }) { picking = false }
+    if (picking) LogoPicker(issuer, { slug -> icon = "b:$slug"; text = ""; picking = false }, { b64 -> icon = "i:$b64"; text = ""; picking = false }) { picking = false }
     if (askDelete) Confirm(
         t("„${draft.title}“ löschen?", "Delete “${draft.title}”?"),
         t("Ohne den Eintrag kannst du dich dort womöglich nicht mehr anmelden. Schalte die Zwei-Faktor-Anmeldung vorher beim Dienst ab.",
@@ -264,17 +269,21 @@ private fun IconChoice(on: Boolean, label: String, onClick: () -> Unit, content:
 
 /** Logo aus der eingebauten Sammlung suchen (vorbelegt mit dem Anbieter). */
 @Composable
-private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onClose: () -> Unit) {
+private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (String) -> Unit, onClose: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var q by remember { mutableStateOf(issuer.trim()) }
     val found = remember(q) { Brands.search(q) }
+    var site by remember { mutableStateOf(WebIcon.guess(issuer) ?: "") }
+    var loading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Dialog(onClose) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).padding(20.dp)) {
             Text(t("Logo wählen", "Choose logo"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.onSurface)
             Spacer(Modifier.height(12.dp))
             Field(q, { q = it }, t("Suchen (z. B. GitHub)", "Search (e.g. GitHub)"))
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(320.dp)) {
+            Box(Modifier.fillMaxWidth().height(260.dp)) {
                 if (found.isEmpty()) Text(
                     if (q.isBlank()) t("Namen eingeben", "Type a name")
                     else t("Kein Logo gefunden. Ein eigenes Bild geht immer.", "No logo found. Your own picture always works."),
@@ -290,14 +299,38 @@ private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onClose: () -> 
                                 Modifier.size(46.dp).clip(CircleShape).background(bg)
                                     .then(if (bg.luminance() > 0.85f) Modifier.border(1.dp, c.outlineVariant, CircleShape) else Modifier),
                                 contentAlignment = Alignment.Center,
-                            ) { logo(b.slug)?.let { Icon(it, null, tint = onTint(bg), modifier = Modifier.size(23.dp)) } }
+                            ) { rememberLogo(b.slug)?.let { Icon(it, null, tint = onTint(bg), modifier = Modifier.size(23.dp)) } }
                             Spacer(Modifier.height(4.dp))
                             Text(b.title, fontSize = 11.sp, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            // Nicht dabei (z. B. Microsoft, die eigene Bank): Symbol direkt von der Website des Dienstes
+            Spacer(Modifier.height(10.dp))
+            Text(t("Nicht dabei? Von der Website laden", "Not there? Load from the website"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.onSurfaceVariant)
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Field(site, { site = it; failed = false }, t("Adresse, z. B. microsoft.com", "Address, e.g. microsoft.com"), Modifier.weight(1f),
+                    error = if (failed) t("Kein Symbol gefunden", "No icon found") else null,
+                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                Spacer(Modifier.width(10.dp))
+                if (loading) CircularProgressIndicator(Modifier.size(28.dp), color = c.primary, strokeWidth = 3.dp)
+                else TextButton({
+                    val d = WebIcon.clean(site)
+                    if (d == null) failed = true else {
+                        loading = true
+                        scope.launch {
+                            val b64 = withContext(Dispatchers.IO) { runCatching { WebIcon.fetch(d)?.toIcon() }.getOrNull() }
+                            loading = false
+                            if (b64 != null) onPicture(b64) else failed = true
+                        }
+                    }
+                }, enabled = site.isNotBlank()) { Text(t("Laden", "Load"), color = c.primary, fontWeight = FontWeight.SemiBold) }
+            }
+            Text(t("Lädt das Symbol einmal direkt von dieser Website, nur sie erfährt davon.", "Loads the icon once straight from that website; only that site learns about it."),
+                fontSize = 11.sp, color = c.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Logos: Simple Icons (CC0)", "Logos: Simple Icons (CC0)"), fontSize = 11.sp, color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
                 TextButton(onClose) { Text(t("Schließen", "Close"), color = c.primary, fontWeight = FontWeight.SemiBold) }

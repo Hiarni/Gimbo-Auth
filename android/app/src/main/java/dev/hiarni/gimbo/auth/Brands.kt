@@ -80,13 +80,14 @@ object Brands {
         return (starts + contains).take(limit)
     }
 
-    private val chunks = object : LinkedHashMap<Char, Map<String, String>>(4, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Char, Map<String, String>>?) = size > 3
+    private val chunks = object : LinkedHashMap<Char, Map<String, String>>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Char, Map<String, String>>?) = size > 6
     }
 
-    /** SVG-Pfad (viewBox 0 0 24 24) zum Slug, oder null. */
-    @Synchronized
-    fun path(slug: String): String? {
+    /** SVG-Pfad (viewBox 0 0 24 24) zum Slug, oder null. Liest Dateien: im Hintergrund aufrufen. Eigene Sperre, damit es nicht auf index() wartet. */
+    fun path(slug: String): String? = synchronized(chunks) { pathLocked(slug) }
+
+    private fun pathLocked(slug: String): String? {
         if (slug.isEmpty()) return null
         val c = slug[0]
         val map = chunks[c] ?: runCatching {
