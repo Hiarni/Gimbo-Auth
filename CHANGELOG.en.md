@@ -12,6 +12,23 @@
 
 </div>
 
+## 0.1.3
+
+- Camera and interface run on newer Android components (fixes from the makers)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Backup-3B82F6?style=flat-square" alt="Backup"></picture> | The automatic backup could become unreadable when locking while the cloud app was still uploading; now only one write runs at a time |
+| <picture><img src="https://img.shields.io/badge/Backup-3B82F6?style=flat-square" alt="Backup"></picture> | If the app locked while a new backup password was being set up, the cloud backup could be overwritten with 0 accounts |
+| <picture><img src="https://img.shields.io/badge/Copying-10B981?style=flat-square" alt="Copying"></picture> | Clearing the clipboard after 60 seconds also removed what you had copied in other apps meanwhile; now only the code itself goes, even if the app was closed in between |
+
+</details>
+
 ## 0.1.2
 
 - New "phone lock": unlock with fingerprint, face or the phone's PIN/pattern, also with the basic face unlock of many phones

@@ -19,7 +19,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
 import java.security.KeyStore
@@ -40,12 +42,7 @@ object Vault {
     /** Reihenfolge nicht ändern: der Name steht in lock.json. */
     enum class Lock { None, Pin, Password, Device }
 
-    /** Welche Sperre aus Wahl und Geheimnis wird: PIN/Passwort brauchen eines, die Handy-Sperre keines. */
-    private fun effective(type: Lock, secret: CharArray?) = when {
-        type == Lock.Device -> Lock.Device
-        type == Lock.None || secret == null -> Lock.None
-        else -> type
-    }
+    private fun effective(type: Lock, secret: CharArray?) = lockType(type, secret != null)
 
     private const val DEVICE = "gimbo.auth.device"
     private const val BIO = "gimbo.auth.bio"
@@ -316,7 +313,10 @@ object Vault {
 
     fun setBackupPassword(password: CharArray?, done: () -> Unit) {
         scope.launch {
-            backupKey = password?.let { withContext(Dispatchers.Default) { Backup.Key.derive(it) } }
+            val key = password?.let { withContext(Dispatchers.Default) { Backup.Key.derive(it) } }
+            // Während des Rechnens gesperrt: nichts übernehmen (sonst schriebe die Auto-Sicherung eine leere Liste)
+            if (!unlocked) { done(); return@launch }
+            backupKey = key
             hasBackupKey = backupKey != null
             writeVault()
             if (backupKey == null) editSettings { it.copy(backupUri = "", backupAt = 0, backupError = false) }
@@ -358,10 +358,26 @@ object Vault {
     // ---------------------------------------------------------------- Sicherung
 
     /** Sicherung in Bytes (für „Jetzt sichern“ und die automatische Sicherung). */
-    fun backupBytes(): ByteArray? = backupKey?.let { Backup.write(entries, it, System.currentTimeMillis()) }
+    fun backupBytes(): ByteArray? = if (!unlocked) null else backupKey?.let { Backup.write(entries, it, System.currentTimeMillis()) }
 
     private var autoJob: Job? = null
     lateinit var appContext: Context
+
+    /**
+     * Immer nur ein Schreibvorgang in die Sicherungsdatei: Ein laufendes Hochladen (Cloud-App) lässt sich nicht
+     * abbrechen, ein zweiter gleichzeitiger würde die Datei aus zwei halben Fassungen zusammensetzen.
+     */
+    private val backupWrite = Mutex()
+
+    suspend fun writeBackup(uri: Uri, bytes: ByteArray): Boolean {
+        // Hängt eine Cloud-App beim vorigen Schreiben, nicht ewig still warten, sondern als Fehler melden
+        withTimeoutOrNull(30_000) { backupWrite.lock() } ?: return false
+        try {
+            return withContext(Dispatchers.IO) { writeTo(uri, bytes) }
+        } finally {
+            backupWrite.unlock()
+        }
+    }
 
     /** Nach Änderungen gesammelt (2 s Pause) in die gewählte Datei schreiben, lokal oder in der Cloud-App. */
     private fun scheduleAutoBackup() {
@@ -371,7 +387,7 @@ object Vault {
         autoJob = scope.launch {
             delay(2000)
             val bytes = backupBytes() ?: return@launch
-            val ok = withContext(Dispatchers.IO) { writeTo(Uri.parse(uri), bytes) }
+            val ok = writeBackup(Uri.parse(uri), bytes)
             editSettings { it.copy(backupAt = if (ok) System.currentTimeMillis() else it.backupAt, backupError = !ok) }
         }
     }
@@ -383,7 +399,7 @@ object Vault {
         val uri = Uri.parse(settings.backupUri.ifBlank { return })
         val bytes = backupBytes() ?: return
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { writeTo(uri, bytes) }
+            val ok = writeBackup(uri, bytes) // wartet, bis ein schon laufendes Schreiben fertig ist
             editSettings { it.copy(backupAt = if (ok) System.currentTimeMillis() else it.backupAt, backupError = !ok) }
         }
     }
@@ -407,6 +423,16 @@ object Vault {
         )
         return gen.generateKey()
     }
+}
+
+/**
+ * Welche Sperre aus Wahl und Geheimnis wird: PIN/Passwort brauchen ein Geheimnis (sonst keine Sperre), die
+ * Handy-Sperre keines. Außerhalb von [Vault], damit ein Unit-Test sie ohne Android prüfen kann.
+ */
+fun lockType(type: Vault.Lock, hasSecret: Boolean): Vault.Lock = when (type) {
+    Vault.Lock.Device -> Vault.Lock.Device
+    Vault.Lock.Pin, Vault.Lock.Password -> if (hasSecret) type else Vault.Lock.None
+    Vault.Lock.None -> Vault.Lock.None
 }
 
 /** Einstellungen ohne Geheimnisse (in SharedPreferences). */

@@ -12,6 +12,23 @@
 
 </div>
 
+## 0.1.3
+
+- Kamera und Oberfläche laufen mit aktuelleren Android-Bausteinen (Fehlerbehebungen der Hersteller)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sicherung-3B82F6?style=flat-square" alt="Sicherung"></picture> | Die automatische Sicherung konnte beim Sperren unlesbar werden, wenn die Cloud-App gerade noch hochlud; jetzt wird immer nur einmal gleichzeitig geschrieben |
+| <picture><img src="https://img.shields.io/badge/Sicherung-3B82F6?style=flat-square" alt="Sicherung"></picture> | Wurde die App gesperrt, während ein neues Sicherungs-Passwort berechnet wurde, konnte die Cloud-Sicherung mit 0 Konten überschrieben werden |
+| <picture><img src="https://img.shields.io/badge/Kopieren-10B981?style=flat-square" alt="Kopieren"></picture> | Das Leeren der Zwischenablage nach 60 Sekunden löschte auch, was du inzwischen in anderen Apps kopiert hattest; jetzt verschwindet nur noch der Code selbst, auch wenn die App inzwischen geschlossen wurde |
+
+</details>
+
 ## 0.1.2
 
 - Neue Sperre „Handy-Sperre“: entsperren mit Fingerabdruck, Gesicht oder PIN/Muster des Handys, auch mit der einfachen Gesichtserkennung vieler Handys

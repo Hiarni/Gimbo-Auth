@@ -104,6 +104,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        clipWindow = java.lang.ref.WeakReference(this)
         Vault.init(this)
         Vault.appContext = applicationContext
         val assets = applicationContext.assets
@@ -302,7 +303,7 @@ class MainActivity : FragmentActivity() {
         val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri != null) scope.launch {
                 val bytes = Vault.backupBytes()
-                val ok = bytes != null && withContext(Dispatchers.IO) { Vault.writeTo(uri, bytes) }
+                val ok = bytes != null && Vault.writeBackup(uri, bytes)
                 show(if (ok) t("Gesichert: ${Vault.entries.size} Konten", "Backed up: ${Vault.entries.size} accounts") else t("Sichern fehlgeschlagen", "Backup failed"), null, null)
             }
         }
@@ -310,7 +311,7 @@ class MainActivity : FragmentActivity() {
             if (uri != null) scope.launch {
                 runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
                 val bytes = Vault.backupBytes()
-                val ok = bytes != null && withContext(Dispatchers.IO) { Vault.writeTo(uri, bytes) }
+                val ok = bytes != null && Vault.writeBackup(uri, bytes)
                 Vault.editSettings { it.copy(backupUri = uri.toString(), backupAt = if (ok) System.currentTimeMillis() else 0, backupError = !ok) }
                 show(if (ok) t("Automatische Sicherung ist an", "Automatic backup is on") else t("Ziel lässt sich nicht beschreiben", "Can't write to that target"), null, null)
             }
@@ -530,28 +531,58 @@ class MainActivity : FragmentActivity() {
 
     /** Code in die Zwischenablage, als vertraulich markiert (Android 13+ zeigt ihn dann nicht in der Vorschau). */
     private fun copy(code: String) {
-        val clip = ClipData.newPlainText("Gimbo Auth", code)
+        val clip = ClipData.newPlainText(CLIP_LABEL, code)
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         val cm = getSystemService(ClipboardManager::class.java)
         cm.setPrimaryClip(clip)
         if (android.os.Build.VERSION.SDK_INT < 33) snack(t("Code kopiert", "Code copied")) // ab 13 meldet Android es selbst
         // Nach 60 s wieder leeren, solange niemand etwas anderes kopiert hat (der Code ist dann ohnehin abgelaufen)
-        clipClear?.let { clipHandler.removeCallbacks(it) }
-        var changed = false
-        val listener = ClipboardManager.OnPrimaryClipChangedListener { changed = true }
-        cm.addPrimaryClipChangedListener(listener)
-        clipClear = Runnable {
-            cm.removePrimaryClipChangedListener(listener)
-            val now = runCatching { cm.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull()
-            if (!changed && (now == null || now == code)) runCatching {
-                if (android.os.Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip() else cm.setPrimaryClip(ClipData.newPlainText("", ""))
-            }
-            clipClear = null
-        }.also { clipHandler.postDelayed(it, 60_000) }
+        clipStop()
+        clipStamp = cm.primaryClipDescription?.timestamp ?: 0
+        clipAt = android.os.SystemClock.elapsedRealtime()
+        clipHandler.postDelayed(clipCheck, 60_000)
     }
 
-    private val clipHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var clipClear: Runnable? = null
+    /**
+     * Das Leeren hängt an der App, nicht an diesem Fenster: Schließt Android das Fenster (Zurück, Neuaufbau), bleibt
+     * es vorgemerkt und läuft weiter.
+     */
+    private companion object {
+        val clipHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        var clipStamp = -1L // Zeitstempel unseres Eintrags, -1 = nichts vorgemerkt
+        var clipAt = 0L
+        var clipWindow: java.lang.ref.WeakReference<MainActivity>? = null
+        val clipCheck = Runnable { clipClearIfDue() }
+
+        /**
+         * Den kopierten Code löschen, wenn er noch drinsteht. Ab Android 10 sieht nur die App im Vordergrund die
+         * Zwischenablage: im Hintergrund darum nichts tun und beim nächsten Öffnen nachholen. Geprüft werden nur
+         * Etikett und Zeitstempel, nie der Inhalt: Inhalt lesen meldet Android 12+ als „aus der Zwischenablage
+         * eingefügt“, und was eine andere App inzwischen kopiert hat, hat einen anderen Zeitstempel und bleibt.
+         */
+        fun clipClearIfDue() {
+            if (clipStamp < 0 || android.os.SystemClock.elapsedRealtime() - clipAt < 60_000) return
+            if (android.os.Build.VERSION.SDK_INT >= 29 && clipWindow?.get()?.hasWindowFocus() != true) return // bis 9 auch im Hintergrund
+            val cm = Vault.appContext.getSystemService(ClipboardManager::class.java)
+            val d = runCatching { cm.primaryClipDescription }.getOrNull()
+            if (d != null && d.label == CLIP_LABEL && d.timestamp == clipStamp) runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip() else cm.setPrimaryClip(ClipData.newPlainText("", ""))
+            }
+            clipStop()
+        }
+
+        /** Nichts mehr vormerken (vor neuem Kopieren, nach dem Leeren). */
+        fun clipStop() {
+            clipHandler.removeCallbacks(clipCheck)
+            clipStamp = -1
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) clipClearIfDue() // erst mit Fokus ist die Zwischenablage wieder lesbar
+    }
+
 
     /** Bild verkleinert laden (höchstens [max] Pixel an der längeren Seite), damit große Fotos keinen Speicher fressen. */
     private fun loadBitmap(uri: Uri, max: Int): Bitmap? = runCatching {
@@ -575,3 +606,6 @@ fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
     }
     return out.toByteArray()
 }
+
+/** Etikett unserer Einträge in der Zwischenablage (erkennt beim Leeren, ob es noch unserer ist). */
+private const val CLIP_LABEL = "Gimbo Auth"
