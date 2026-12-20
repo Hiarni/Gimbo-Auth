@@ -1,6 +1,20 @@
 package dev.hiarni.gimbo.auth
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.invalidateDraw
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -89,7 +103,53 @@ private val Dark = darkColorScheme(
 @Composable
 fun AuthTheme(theme: Int = 0, content: @Composable () -> Unit) {
     val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (dark) Dark else Light) {
+        // Eigene Druck-Rückmeldung statt der Material-Welle: die zeichnet in LocalContentColor (Schwarz) und war im
+        // dunklen Design unsichtbar. Gilt für alles, was klickbar ist.
+        CompositionLocalProvider(
+            LocalIndication provides PressIndication(if (dark) Color.White.copy(alpha = 0.16f) else Color(0xFF16161D).copy(alpha = 0.10f)),
+            content = content,
+        )
+    }
+}
+
+/** Druck-Rückmeldung: ein Schleier über dem Knopf, der auch bei kurzem Tippen sichtbar aufblitzt. */
+private class PressIndication(val color: Color) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = PressNode(interactionSource, color)
+    override fun equals(other: Any?) = other is PressIndication && other.color == color
+    override fun hashCode() = color.hashCode()
+}
+
+private class PressNode(private val source: InteractionSource, private val color: Color) : Modifier.Node(), DrawModifierNode {
+    private val level = Animatable(0f)
+    private var anim: Job? = null
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            var pressed = 0
+            source.interactions.collect { i ->
+                when (i) {
+                    is PressInteraction.Press -> pressed++
+                    is PressInteraction.Release, is PressInteraction.Cancel -> pressed = maxOf(0, pressed - 1)
+                    else -> return@collect
+                }
+                anim?.cancel()
+                anim = launch {
+                    if (pressed > 0) level.animateTo(1f, tween(70)) { invalidateDraw() }
+                    else {
+                        if (level.value < 1f) level.animateTo(1f, tween(60)) { invalidateDraw() }
+                        level.animateTo(0f, tween(280)) { invalidateDraw() }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        val v = level.value
+        if (v > 0f) drawRect(color.copy(alpha = color.alpha * v))
+    }
 }
 
 /** Deutsch bei deutscher Systemsprache, sonst Englisch. */
@@ -114,6 +174,7 @@ object Ic {
     val Copy = icon("M16,1H4c-1.1,0 -2,0.9 -2,2v14h2V3h12V1zM19,5H8c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7c0,-1.1 -0.9,-2 -2,-2zM19,21H8V7h11v14z")
     val Refresh = icon("M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z")
     val Qr = icon("M9.5,6.5v3h-3v-3H9.5M11,5H5v6h6V5L11,5zM9.5,14.5v3h-3v-3H9.5M11,13H5v6h6V13L11,13zM17.5,6.5v3h-3v-3H17.5M19,5h-6v6h6V5L19,5zM13,13h1.5v1.5H13V13zM14.5,14.5H16V16h-1.5V14.5zM16,13h1.5v1.5H16V13zM13,16h1.5v1.5H13V16zM14.5,17.5H16V19h-1.5V17.5zM16,16h1.5v1.5H16V16zM17.5,14.5H19V16h-1.5V14.5zM17.5,17.5H19V19h-1.5V17.5zM22,7h-2V4h-3V2h5V7zM22,22v-5h-2v3h-3v2H22zM2,22h5v-2H4v-3H2V22zM2,2v5h2V4h3V2H2z")
+    val Chevron = icon("M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z")
     val Image = icon("M21,19V5c0,-1.1 -0.9,-2 -2,-2H5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2zM8.5,13.5l2.5,3.01L14.5,12l4.5,6H5l3.5,-4.5z")
     val Keyboard = icon("M20,5H4c-1.1,0 -1.99,0.9 -1.99,2L2,17c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V7c0,-1.1 -0.9,-2 -2,-2zM11,8h2v2h-2V8zM11,11h2v2h-2v-2zM8,8h2v2H8V8zM8,11h2v2H8v-2zM7,13H5v-2h2v2zM7,10H5V8h2v2zM16,17H8v-2h8v2zM16,13h-2v-2h2v2zM16,10h-2V8h2v2zM19,13h-2v-2h2v2zM19,10h-2V8h2v2z")
     val Shield = icon("M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4zM10,17l-4,-4 1.41,-1.41L10,14.17l6.59,-6.59L18,9l-8,8z")
@@ -359,17 +420,27 @@ fun Choice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 
 // ---------------------------------------------------------------- Eintrags-Symbol und Zeitring
 
+/** Bild mit durchsichtigen Ecken: ein Symbol oder Logo, kein Foto. */
+fun isGlyph(b: android.graphics.Bitmap): Boolean {
+    if (!b.hasAlpha()) return false
+    val w = b.width - 1
+    val h = b.height - 1
+    return listOf(b.getPixel(0, 0), b.getPixel(w, 0), b.getPixel(0, h), b.getPixel(w, h)).count { (it ushr 24) < 128 } >= 2
+}
+
 /** Rundes Symbol eines Eintrags: Bild, eingebautes Symbol, Text/Emoji oder Anfangsbuchstabe auf der Eintragsfarbe. */
 @Composable
 fun Avatar(e: Entry, size: Dp) {
     val brand = remember(e.icon, e.issuer) { e.brand() }
     val vec = rememberLogo(brand?.slug)
-    val bmp = remember(e.icon) {
+    // Eigenes Bild: ein Foto füllt den Kreis, ein Symbol mit durchsichtigem Rand (PNG, ICO) wird eingepasst
+    val pic = remember(e.icon) {
         if (e.icon.startsWith("i:")) runCatching {
             val b = Crypt.unb64(e.icon.substring(2))
-            BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()
+            BitmapFactory.decodeByteArray(b, 0, b.size)?.let { it.asImageBitmap() to isGlyph(it) }
         }.getOrNull() else null
     }
+    val bmp = pic?.first
     val bg = if (bmp != null) Color.White else e.tint(brand)
     val fg = onTint(bg)
     Box(
@@ -379,6 +450,7 @@ fun Avatar(e: Entry, size: Dp) {
     ) {
         val glyph = if (e.icon.startsWith("g:")) Ic.glyphs[e.icon.substring(2)] else null
         when {
+            bmp != null && pic.second -> Image(bmp, null, Modifier.size(size * 0.62f), contentScale = ContentScale.Fit)
             bmp != null -> Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             vec != null -> Icon(vec, brand?.title, tint = fg, modifier = Modifier.size(size * 0.5f))
             brand != null -> Unit // Logo lädt gerade: nur die Markenfarbe, kein Buchstabe, der gleich wieder verschwindet
@@ -444,6 +516,56 @@ fun UpdateCard(state: UpdateState, onInstall: () -> Unit) {
                 if (state is UpdateState.Confirm) t("Bestätigen", "Confirm") else t("Installieren", "Install"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = c.onPrimary,
                 modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(c.primary).clickable(onClick = onInstall).padding(14.dp, 8.dp),
             )
+        }
+    }
+}
+
+/** Eingebauter Changelog: die neueste Version oben, frühere hinter einer Zeile; Tippen klappt auf (wie Gimbo Air). */
+@Composable
+fun ChangelogCard(entries: List<ChangelogEntry>, initiallyOpen: Set<String> = emptySet()) {
+    val c = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(initiallyOpen) }
+    var older by remember { mutableStateOf(false) }
+    Card(Modifier.padding(horizontal = 16.dp)) {
+        Column {
+            Text(t("Was ist neu", "What's new"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface)
+            Spacer(Modifier.height(4.dp))
+            entries.take(if (older) entries.size else 1).forEachIndexed { i, e ->
+                val on = e.version in open
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = if (on) open - e.version else open + e.version }
+                        .padding(start = if (i == 0) 0.dp else 18.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Ic.Chevron, null, tint = if (on) c.primary else c.onSurfaceVariant, modifier = Modifier.size(18.dp).rotate(if (on) 90f else 0f))
+                    Spacer(Modifier.width(8.dp))
+                    Text(e.version, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = c.onSurface)
+                    if (!on) {
+                        Spacer(Modifier.width(10.dp))
+                        Text(e.points.firstOrNull() ?: e.fixes.firstOrNull() ?: "", fontSize = 12.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (on) Column(Modifier.padding(start = if (i == 0) 26.dp else 44.dp, bottom = 8.dp)) {
+                    e.points.forEach { Text("✓  $it", fontSize = 12.5.sp, color = c.onSurface, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 2.dp)) }
+                    if (e.fixes.isNotEmpty()) {
+                        Text(
+                            if (e.fixes.size == 1) t("1 Fehlerbehebung", "1 bug fix") else t("${e.fixes.size} Fehlerbehebungen", "${e.fixes.size} bug fixes"),
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                        )
+                        e.fixes.forEach { Text("•  $it", fontSize = 12.sp, color = c.onSurfaceVariant, lineHeight = 16.sp, modifier = Modifier.padding(vertical = 1.dp)) }
+                    }
+                }
+                if (i == 0 && entries.size > 1) Row(
+                    Modifier.fillMaxWidth().padding(top = 2.dp).clip(RoundedCornerShape(12.dp)).clickable { older = !older }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Ic.Chevron, null, tint = if (older) c.primary else c.onSurfaceVariant, modifier = Modifier.size(18.dp).rotate(if (older) 90f else 0f))
+                    Spacer(Modifier.width(8.dp))
+                    Text(t("Frühere Versionen", "Earlier versions"), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface)
+                    Spacer(Modifier.width(8.dp))
+                    Text("${entries.size - 1}", fontSize = 12.sp, color = c.onSurfaceVariant)
+                }
+            }
         }
     }
 }

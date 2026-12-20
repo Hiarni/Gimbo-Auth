@@ -130,7 +130,7 @@ class PhoneShots {
         paparazzi.snapshot("2") { Phone { HomeScreen(list, Settings(layout = 2, group = t("Privat", "Personal")), none, clock) } }
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_5)
         paparazzi.snapshot("3") {
-            Phone { EditScreen(list[3], false, listOf(t("Arbeit", "Work"), t("Finanzen", "Finance"), t("Privat", "Personal")), {}, {}, {}, {}) }
+            Phone { EditScreen(list[3], false, listOf(t("Arbeit", "Work"), t("Finanzen", "Finance"), t("Privat", "Personal")), {}, {}, {}, startScroll = 760, onBack = {}) }
         }
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_5.copy(nightMode = NightMode.NIGHT))
         paparazzi.snapshot("4") { Phone { LockScreen(Bio(true, {}, {}), pinMode = true, bioOn = true) {} } }

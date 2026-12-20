@@ -25,7 +25,7 @@ Codes für GitHub, Google, Microsoft, Bank und alles mit „Authenticator-App“
 - **Sicherung in die Cloud deiner Wahl.** Nach jeder Änderung automatisch in eine Datei in Drive, OneDrive, Nextcloud, Dropbox oder lokal, mit eigenem Passwort verschlüsselt.
 - **Schön und anpassbar.** Über 3.200 Logos eingebaut und automatisch erkannt (GitHub, Google, Steam …), ganz ohne Netz. Liste, kompakt oder Kacheln in drei Größen; eigene Farben, Symbole, Emojis oder Bilder; Gruppen, Anheften, Ziehen zum Anordnen.
 - **Null Akku im Hintergrund.** Kein Dienst, kein Autostart, keine Benachrichtigung. Läuft nur, solange du hinschaust.
-- **Updates mit einem Tipp, signiert.** Wie bei Gimbo Air direkt in der App, nur mit gültiger Gimbo-Signatur und passender Prüfsumme. Die geladene Datei wird danach gelöscht.
+- **Updates mit einem Tipp, signiert.** Wie bei Gimbo Air direkt in der App, nur mit gültiger Gimbo-Signatur und passender Prüfsumme. Die Karte zeigt, was neu ist, der ganze Changelog steht in den Einstellungen. Die geladene Datei wird danach gelöscht.
 
 ## Sicher
 
@@ -57,7 +57,7 @@ Ein Authenticator braucht weder Netz noch Hintergrund: Der Code wird aus Uhrzeit
 | **Hinzufügen** | QR-Code scannen (mit Licht), QR-Code aus einem Bild oder Bildschirmfoto, von Hand mit dem Schlüssel. Auch der Export aus Google Authenticator (alle Konten auf einmal) |
 | **Codes** | Zeit-Codes (TOTP) und Zähler-Codes (HOTP), SHA-1/256/512, 6 bis 8 Stellen, beliebige Dauer. Tippen kopiert. In den letzten 5 Sekunden wird der Code rot, und der nächste steht schon darunter |
 | **Übersicht** | Liste, kompakt oder Kacheln, jeweils klein, normal oder groß. Sortieren nach eigener Reihenfolge (Ziehen am Griff), A bis Z oder am häufigsten genutzt. Gruppen als Filter oben, Suche nach Anbieter, Konto oder Gruppe, wichtige Konten oben anheften |
-| **Aussehen je Konto** | Logo automatisch passend zum Anbieter oder selbst gesucht (über 3.200 Marken, offline, Markenfarbe als Hintergrund). Fehlt eines (z. B. Microsoft, Amazon, Banken): mit einem Tipp von der Website des Dienstes laden, oder 12 Farben, 18 Symbole, Emoji oder bis zu 2 Zeichen, eigenes Bild aus der Galerie (ohne Speicher-Berechtigung). Vorschau mit dem echten Code beim Bearbeiten |
+| **Aussehen je Konto** | Logo automatisch passend zum Anbieter oder selbst gesucht (über 3.200 Marken, offline, Markenfarbe als Hintergrund). Fehlt eines (z. B. Microsoft, Amazon, Banken): mit einem Tipp von der Website des Dienstes laden, oder 12 Farben, 18 Symbole, Emoji oder bis zu 2 Zeichen, eigenes Bild als Datei (PNG, JPG, WebP, ICO, GIF aus Downloads, Cloud oder Galerie, ohne Speicher-Berechtigung). Vorschau mit dem echten Code beim Bearbeiten |
 | **Darstellung** | Hell, dunkel oder wie das Handy. Kontoname zeigen oder nicht, Codes verbergen, nächsten Code zeigen |
 | **Sicherung** | Jetzt sichern oder automatisch nach jeder Änderung, lokal oder in eine Cloud-App. Wiederherstellen ohne Doppelte |
 | **Import** | Gimbo-Auth-Sicherung, Google Authenticator (QR-Export), otpauth-Listen aus Aegis, 2FAS, Bitwarden und anderen |

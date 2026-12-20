@@ -12,6 +12,24 @@
 
 </div>
 
+## 0.1.1
+
+- The in-app update shows what's new, and the settings hold the whole changelog to expand
+- Own picture as a file: PNG, JPG, WebP, ICO or GIF from Downloads, cloud or gallery; logos with a transparent edge are fitted neatly
+- App icon: the shield is smaller and centered
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | All buttons show visible feedback when tapped, also in the dark theme |
+| <picture><img src="https://img.shields.io/badge/Editor-EC4899?style=flat-square" alt="Editor"></picture> | The ways to set an icon (automatic, letter, logo, image file) are labeled |
+
+</details>
+
 ## 0.1.0
 
 - First version: time and counter codes (TOTP/HOTP) with SHA-1/256/512, add by QR code, picture or manually, also the Google Authenticator export

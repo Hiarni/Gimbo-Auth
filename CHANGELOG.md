@@ -12,6 +12,24 @@
 
 </div>
 
+## 0.1.1
+
+- Das Update in der App zeigt, was neu ist, und in den Einstellungen steht der ganze Changelog zum Aufklappen
+- Eigenes Bild als Datei: PNG, JPG, WebP, ICO oder GIF aus Downloads, Cloud oder Galerie; Logos mit durchsichtigem Rand werden sauber eingepasst
+- App-Icon: das Schild ist kleiner und sitzt mittig
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | Alle Knöpfe zeigen beim Tippen eine sichtbare Rückmeldung, auch im dunklen Design |
+| <picture><img src="https://img.shields.io/badge/Bearbeiten-EC4899?style=flat-square" alt="Bearbeiten"></picture> | Die Wege zum Symbol (Automatisch, Buchstabe, Logo, Bild-Datei) sind beschriftet |
+
+</details>
+
 ## 0.1.0
 
 - Erste Version: Zeit- und Zähler-Codes (TOTP/HOTP) mit SHA-1/256/512, hinzufügen per QR-Code, Bild oder von Hand, auch der Export aus Google Authenticator

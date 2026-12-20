@@ -25,7 +25,7 @@ Codes for GitHub, Google, Microsoft, your bank and anything that asks for an "au
 - **Backup to the cloud of your choice.** After every change, automatically into a file in Drive, OneDrive, Nextcloud, Dropbox or locally, encrypted with its own password.
 - **Beautiful and customizable.** Over 3,200 logos built in and detected automatically (GitHub, Google, Steam …), entirely offline. List, compact or tiles in three sizes; your own colors, icons, emoji or pictures; groups, pinning, drag to arrange.
 - **Zero battery in the background.** No service, no autostart, no notification. It only runs while you look at it.
-- **One-tap updates, signed.** Like Gimbo Air, right in the app, only with a valid Gimbo signature and a matching checksum. The downloaded file is deleted afterwards.
+- **One-tap updates, signed.** Like Gimbo Air, right in the app, only with a valid Gimbo signature and a matching checksum. The card shows what's new, the whole changelog is in the settings. The downloaded file is deleted afterwards.
 
 ## Secure
 
@@ -57,7 +57,7 @@ An authenticator needs neither network nor background: the code is computed from
 | **Adding** | Scan a QR code (with light), QR code from a picture or screenshot, manually with the key. Also the Google Authenticator export (all accounts at once) |
 | **Codes** | Time codes (TOTP) and counter codes (HOTP), SHA-1/256/512, 6 to 8 digits, any period. Tap copies. In the last 5 seconds the code turns red and the next one already shows below |
 | **Overview** | List, compact or tiles, each small, normal or large. Sort by own order (drag by the handle), A to Z or most used. Groups as filters at the top, search by service, account or group, pin important accounts to the top |
-| **Look per account** | Logo matched to the service automatically or searched yourself (over 3,200 brands, offline, brand color as background). If one is missing (e.g. Microsoft, Amazon, banks): load it from the service's website with a tap, or 12 colors, 18 icons, emoji or up to 2 characters, your own picture from the gallery (no storage permission). Preview with the real code while editing |
+| **Look per account** | Logo matched to the service automatically or searched yourself (over 3,200 brands, offline, brand color as background). If one is missing (e.g. Microsoft, Amazon, banks): load it from the service's website with a tap, or 12 colors, 18 icons, emoji or up to 2 characters, your own picture as a file (PNG, JPG, WebP, ICO, GIF from Downloads, cloud or gallery, no storage permission). Preview with the real code while editing |
 | **Appearance** | Light, dark or like the phone. Show the account name or not, hide codes, show the next code |
 | **Backup** | Back up now or automatically after every change, locally or to a cloud app. Restore without duplicates |
 | **Import** | Gimbo Auth backup, Google Authenticator (QR export), otpauth lists from Aegis, 2FAS, Bitwarden and others |

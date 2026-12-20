@@ -37,6 +37,8 @@ class SettingsActions(
     val version: String,
     /** Nach Updates suchen, oder ein gefundenes installieren. */
     val update: () -> Unit = {},
+    /** Eingebauter Changelog, neueste Version zuerst. */
+    val changelog: List<ChangelogEntry> = emptyList(),
 )
 
 private val LOCK_TIMES = listOf(0, 30, 60, 300, 900)
@@ -168,6 +170,16 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 Ic.Refresh, t("Automatisch nach Updates suchen", "Check for updates automatically"),
                 t("Beim Öffnen, höchstens alle 3 Stunden. Fragt nur GitHub, kein Hintergrund.", "When opening, at most every 3 hours. Only asks GitHub, nothing in the background."),
             ) { AuthSwitch(s.updates) { on -> Vault.editSettings { it.copy(updates = on) } } }
+            // Was das Update bringt (aus den Release-Notizen), darunter der eingebaute Changelog (wie Gimbo Air)
+            info?.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
+                Card(Modifier.padding(horizontal = 16.dp)) {
+                    Column {
+                        Text(t("Neu in ${info.version}", "New in ${info.version}"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        notes.forEach { Text("• $it", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 17.sp) }
+                    }
+                }
+            }
+            if (a.changelog.isNotEmpty()) ChangelogCard(a.changelog)
 
             GroupTitle(t("Über", "About"))
             SettingRow(

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,7 +100,10 @@ fun graphemes(s: String, n: Int): String {
 @Composable
 fun EditScreen(
     start: Entry?, fresh: Boolean, groups: List<String>, pickImage: ((String) -> Unit) -> Unit,
-    onSave: (Entry) -> Unit, onDelete: () -> Unit, onBack: () -> Unit,
+    onSave: (Entry) -> Unit, onDelete: () -> Unit,
+    /** Nur für die README-Bilder: so weit heruntergescrollt starten (Pixel). */
+    startScroll: Int = 0,
+    onBack: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     var issuer by remember { mutableStateOf(start?.issuer ?: "") }
@@ -139,7 +143,7 @@ fun EditScreen(
             if (!fresh) RoundAction(Ic.Trash, t("Löschen", "Delete")) { askDelete = true }
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().padding(16.dp, 0.dp, 16.dp, 24.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState(startScroll)).imePadding().padding(16.dp, 0.dp, 16.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Vorschau, wie die Karte in der Übersicht aussehen wird
@@ -178,23 +182,34 @@ fun EditScreen(
             }
 
             Label(t("Symbol", "Icon"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Die vier Wege mit Beschriftung, darunter eingebaute Symbole
+            Row(Modifier.fillMaxWidth()) {
                 // Automatisch: passendes Logo zum Anbieter, sonst der Anfangsbuchstabe
                 val auto = rememberLogo(remember(issuer) { Brands.match(issuer)?.slug })
-                IconChoice(icon == "", t("Automatisch", "Automatic"), { icon = ""; text = "" }) {
-                    if (auto != null) Icon(auto, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    else Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Labeled(t("Automatisch", "Automatic")) {
+                    IconChoice(icon == "", t("Automatisch", "Automatic"), { icon = ""; text = "" }) {
+                        if (auto != null) Icon(auto, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        else Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
                 }
-                IconChoice(icon == "l:", t("Buchstabe", "Letter"), { icon = "l:"; text = "" }) {
-                    Text(draft.title.take(1).uppercase().ifBlank { "A" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Labeled(t("Buchstabe", "Letter")) {
+                    IconChoice(icon == "l:", t("Buchstabe", "Letter"), { icon = "l:"; text = "" }) {
+                        Text(draft.title.take(1).uppercase().ifBlank { "A" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    }
                 }
                 val chosen = rememberLogo(if (icon.startsWith("b:")) icon.substring(2) else null)
-                IconChoice(icon.startsWith("b:"), t("Logo wählen", "Choose logo"), { picking = true }) {
-                    Icon(chosen ?: Ic.Search, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Labeled(t("Logo", "Logo")) {
+                    IconChoice(icon.startsWith("b:"), t("Logo wählen", "Choose logo"), { picking = true }) {
+                        Icon(chosen ?: Ic.Search, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
                 }
-                IconChoice(icon.startsWith("i:"), t("Eigenes Bild", "Own picture"), { pickImage { b64 -> icon = "i:$b64"; text = "" } }) {
-                    Icon(Ic.Image, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Labeled(t("Bild-Datei", "Image file")) {
+                    IconChoice(icon.startsWith("i:"), t("Eigenes Bild aus einer Datei", "Own picture from a file"), { pickImage { b64 -> icon = "i:$b64"; text = "" } }) {
+                        Icon(Ic.Image, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
                 }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Ic.glyphs.forEach { (key, vec) ->
                     IconChoice(icon == "g:$key", key, { icon = "g:$key"; text = "" }) { Icon(vec, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
                 }
@@ -231,7 +246,10 @@ fun EditScreen(
             }
         }
     }
-    if (picking) LogoPicker(issuer, { slug -> icon = "b:$slug"; text = ""; picking = false }, { b64 -> icon = "i:$b64"; text = ""; picking = false }) { picking = false }
+    if (picking) LogoPicker(
+        issuer, { slug -> icon = "b:$slug"; text = ""; picking = false }, { b64 -> icon = "i:$b64"; text = ""; picking = false },
+        onFile = { picking = false; pickImage { b64 -> icon = "i:$b64"; text = "" } },
+    ) { picking = false }
     if (askDelete) Confirm(
         t("„${draft.title}“ löschen?", "Delete “${draft.title}”?"),
         t("Ohne den Eintrag kannst du dich dort womöglich nicht mehr anmelden. Schalte die Zwei-Faktor-Anmeldung vorher beim Dienst ab.",
@@ -267,9 +285,19 @@ private fun IconChoice(on: Boolean, label: String, onClick: () -> Unit, content:
     ) { content() }
 }
 
+/** Auswahl mit Beschriftung darunter, alle vier gleich breit. */
+@Composable
+private fun RowScope.Labeled(caption: String, content: @Composable () -> Unit) {
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        content()
+        Spacer(Modifier.height(4.dp))
+        Text(caption, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 /** Logo aus der eingebauten Sammlung suchen (vorbelegt mit dem Anbieter). */
 @Composable
-private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (String) -> Unit, onClose: () -> Unit) {
+private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (String) -> Unit, onFile: () -> Unit, onClose: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var q by remember { mutableStateOf(issuer.trim()) }
     val found = remember(q) { Brands.search(q) }
@@ -283,7 +311,7 @@ private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (Str
             Spacer(Modifier.height(12.dp))
             Field(q, { q = it }, t("Suchen (z. B. GitHub)", "Search (e.g. GitHub)"))
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(260.dp)) {
+            Box(Modifier.fillMaxWidth().height(230.dp)) {
                 if (found.isEmpty()) Text(
                     if (q.isBlank()) t("Namen eingeben", "Type a name")
                     else t("Kein Logo gefunden. Ein eigenes Bild geht immer.", "No logo found. Your own picture always works."),
@@ -330,6 +358,19 @@ private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (Str
             }
             Text(t("Lädt das Symbol einmal direkt von dieser Website, nur sie erfährt davon.", "Loads the icon once straight from that website; only that site learns about it."),
                 fontSize = 11.sp, color = c.onSurfaceVariant)
+            // Oder ein eigenes Bild als Datei (eigenes Logo, .ico vom PC, Foto)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(c.primaryContainer)
+                    .clickable(onClick = onFile).padding(14.dp, 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Ic.Image, null, tint = c.primary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t("Eigenes Bild aus einer Datei", "Own picture from a file"), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.primary)
+                    Text("PNG, JPG, WebP, ICO, GIF", fontSize = 11.sp, color = c.onSurfaceVariant)
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Logos: Simple Icons (CC0)", "Logos: Simple Icons (CC0)"), fontSize = 11.sp, color = c.onSurfaceVariant, modifier = Modifier.weight(1f))

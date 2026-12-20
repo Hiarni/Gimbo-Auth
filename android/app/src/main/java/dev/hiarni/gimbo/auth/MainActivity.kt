@@ -255,11 +255,13 @@ class MainActivity : FragmentActivity() {
                 if (text == null) { screen = Screen.Home; show(t("Kein QR-Code im Bild gefunden", "No QR code found in the picture"), null, null) } else handleText(text)
             }
         }
-        val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val changelog = remember { Changelog.load(this@MainActivity) }
+        // Eigenes Bild als Datei (PNG, JPG, WebP, ICO, GIF, BMP …) aus Downloads, Cloud oder Galerie, nicht nur Fotos
+        val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val target = imageTarget
             if (uri != null && target != null) scope.launch {
                 val b64 = withContext(Dispatchers.Default) { loadBitmap(uri, 512)?.toIcon() }
-                if (b64 != null) target(b64) else show(t("Bild konnte nicht geladen werden", "Couldn't load the picture"), null, null)
+                if (b64 != null) target(b64) else show(t("Bild konnte nicht gelesen werden (SVG geht nicht, PNG/JPG/ICO schon)", "Couldn't read the picture (SVG doesn't work, PNG/JPG/ICO do)"), null, null)
             }
         }
         val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -380,6 +382,7 @@ class MainActivity : FragmentActivity() {
                                         if (Updater.infoOf(Updater.state) != null) install()
                                         else scope.launch(Dispatchers.IO) { Updater.check(applicationContext) }
                                     },
+                                    changelog = changelog,
                                 ),
                             ) { screen = Screen.Home }
                         }
@@ -400,7 +403,7 @@ class MainActivity : FragmentActivity() {
                             val groups = Vault.entries.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
                             EditScreen(
                                 s.entry, s.fresh, groups,
-                                pickImage = { target -> imageTarget = target; launch { pickIcon.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
+                                pickImage = { target -> imageTarget = target; launch { pickIcon.launch(arrayOf("image/*")) } },
                                 onSave = { e ->
                                     if (s.fresh) added(listOf(e))
                                     else Vault.update(Vault.entries.map {

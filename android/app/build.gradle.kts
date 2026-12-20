@@ -15,7 +15,7 @@ android {
         applicationId = "dev.hiarni.gimbo.auth"
         minSdk = 26
         targetSdk = 35
-        versionName = "0.1.0"
+        versionName = "0.1.1"
         // Aus der Version berechnet (0.4.7 -> 407): Android installiert nur höhere Nummern
         versionCode = versionName!!.split('.').map(String::toInt).let { (a, b, c) -> a * 10000 + b * 100 + c }
     }
@@ -54,6 +54,8 @@ android {
     lint {
         fatal += setOf("NewApi", "InlinedApi")
     }
+    // Changelog beider Sprachen als Asset, damit die App „Was ist neu“ zeigen kann (wie Gimbo Air)
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/changelog"))
     buildFeatures {
         compose = true
         buildConfig = true
@@ -98,3 +100,10 @@ tasks.withType<Test>().configureEach {
     outputs.upToDateWhen { false }
     testLogging { events("failed", "skipped"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
+
+val changelog = tasks.register<Copy>("changelog") {
+    from(rootDir.resolve("../CHANGELOG.md")) { rename { "changelog.de.md" } }
+    from(rootDir.resolve("../CHANGELOG.en.md")) { rename { "changelog.en.md" } }
+    into(layout.buildDirectory.dir("generated/changelog"))
+}
+tasks.named("preBuild") { dependsOn(changelog) }
