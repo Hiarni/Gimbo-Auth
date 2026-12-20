@@ -77,6 +77,7 @@ private sealed interface Screen {
     data class Edit(val entry: Entry?, val fresh: Boolean) : Screen
     data class SetLock(val type: Vault.Lock, val setup: Boolean) : Screen
     data object BioOffer : Screen
+    data object Licenses : Screen
 }
 
 private class Snack(val text: String, val action: String?, val run: (() -> Unit)?)
@@ -424,6 +425,7 @@ class MainActivity : FragmentActivity() {
                                         else scope.launch(Dispatchers.IO) { Updater.check(applicationContext) }
                                     },
                                     changelog = changelog,
+                                    licenses = { screen = Screen.Licenses },
                                 ),
                             ) { screen = Screen.Home }
                         }
@@ -463,6 +465,10 @@ class MainActivity : FragmentActivity() {
                             ) { screen = Screen.Home }
                         }
                         Screen.BioOffer -> BioOfferScreen(bio) { screen = Screen.Home }
+                        Screen.Licenses -> {
+                            BackHandler { screen = Screen.Settings }
+                            LicensesScreen { screen = Screen.Settings }
+                        }
                         is Screen.SetLock -> {
                             BackHandler { screen = Screen.Settings }
                             SetSecretScreen(s.type, { secret ->

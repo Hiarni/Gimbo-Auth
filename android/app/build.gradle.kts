@@ -15,7 +15,7 @@ android {
         applicationId = "dev.hiarni.gimbo.auth"
         minSdk = 26
         targetSdk = 35
-        versionName = "0.1.4"
+        versionName = "0.1.5"
         // Aus der Version berechnet (0.4.7 -> 407): Android installiert nur höhere Nummern
         versionCode = versionName!!.split('.').map(String::toInt).let { (a, b, c) -> a * 10000 + b * 100 + c }
     }
@@ -99,20 +99,27 @@ tasks.withType<Test>().configureEach {
     testLogging { events("failed", "skipped"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
-// Changelog beider Sprachen als Asset für „Was ist neu“
-abstract class ChangelogAssets : DefaultTask() {
+// Changelog und Lizenztexte als Assets, damit „Was ist neu“ und die Lizenzseite offline gehen
+abstract class DocAssets : DefaultTask() {
     @get:InputFile abstract val de: RegularFileProperty
     @get:InputFile abstract val en: RegularFileProperty
+    @get:InputFile abstract val license: RegularFileProperty
+    @get:InputFile abstract val apache: RegularFileProperty
     @get:OutputDirectory abstract val out: DirectoryProperty
 
     @TaskAction fun copy() {
         val dir = out.get().asFile
         de.get().asFile.copyTo(dir.resolve("changelog.de.md"), overwrite = true)
         en.get().asFile.copyTo(dir.resolve("changelog.en.md"), overwrite = true)
+        license.get().asFile.copyTo(dir.resolve("licenses/GPL-3.0.txt"), overwrite = true)
+        apache.get().asFile.copyTo(dir.resolve("licenses/Apache-2.0.txt"), overwrite = true)
     }
 }
-val changelog = tasks.register<ChangelogAssets>("changelog") {
-    de.set(rootProject.layout.projectDirectory.file("../CHANGELOG.md"))
-    en.set(rootProject.layout.projectDirectory.file("../CHANGELOG.en.md"))
+val docAssets = tasks.register<DocAssets>("docAssets") {
+    val root = rootProject.layout.projectDirectory
+    de.set(root.file("../CHANGELOG.md"))
+    en.set(root.file("../CHANGELOG.en.md"))
+    license.set(root.file("../LICENSE"))
+    apache.set(root.file("../LICENSES/Apache-2.0.txt"))
 }
-androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(changelog, ChangelogAssets::out) }
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(docAssets, DocAssets::out) }

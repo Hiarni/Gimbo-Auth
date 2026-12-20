@@ -36,6 +36,7 @@ class SettingsActions(
     val version: String,
     val update: () -> Unit = {},
     val changelog: List<ChangelogEntry> = emptyList(),
+    val licenses: () -> Unit = {},
 )
 
 private val LOCK_TIMES = listOf(0, 30, 60, 300, 900)
@@ -200,8 +201,13 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
             GroupTitle(t("Über", "About"))
             SettingRow(
                 Ic.Info, "Gimbo Auth",
-                t("Quelloffen (MIT) · keine Werbung, kein Tracking, der Tresor geht nie ins Netz", "Open source (MIT) · no ads, no tracking, the vault never goes online"),
+                t("Quelloffen (GPL-3.0) · keine Werbung, kein Tracking, der Tresor geht nie ins Netz", "Open source (GPL-3.0) · no ads, no tracking, the vault never goes online"),
                 "GitHub", { uri.openUri("https://github.com/Hiarni/Gimbo-Auth") },
+            )
+            SettingRow(
+                Ic.Code, t("Open-Source-Lizenzen", "Open-source licenses"),
+                t("Gimbo Auth und alle enthaltenen Bibliotheken", "Gimbo Auth and all included libraries"),
+                t("Ansehen", "View"), a.licenses,
             )
         }
     }

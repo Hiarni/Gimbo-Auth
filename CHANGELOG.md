@@ -12,6 +12,11 @@
 
 </div>
 
+## 0.1.5
+
+- Gimbo Auth steht ab jetzt unter der GPL-3.0 statt MIT: Veränderte Fassungen dürfen nur mit offenem Quellcode weitergegeben werden
+- Neue Seite „Open-Source-Lizenzen“ in den Einstellungen, mit allen enthaltenen Bibliotheken und den vollen Lizenztexten, auch offline
+
 ## 0.1.4
 
 - Neueste Android-Bausteine für Fingerabdruck-Dialog, Kamera und Oberfläche

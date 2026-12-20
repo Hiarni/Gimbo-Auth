@@ -13,7 +13,7 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 ![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Auth?label=Version&color=5b6cff)
 ![Android](https://img.shields.io/badge/Android-8%2B-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?logo=kotlin&logoColor=white)
-![Lizenz](https://img.shields.io/badge/Lizenz-MIT-f5a623)
+![Lizenz](https://img.shields.io/badge/Lizenz-GPL--3.0-f5a623)
 
 [**APK herunterladen**](../../releases/latest) · [**Alle Versionen**](../../releases) · [**Änderungen**](CHANGELOG.md)
 
@@ -77,7 +77,7 @@ Deine Codes hängen nur an Uhrzeit und Schlüssel: Es gibt keinen Server, der au
 
 ## Lizenz
 
-[MIT](LICENSE), ohne Gewähr. Enthält AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (Apache-2.0) und Logos von [Simple Icons](https://simpleicons.org) (CC0), deren Bedingungen gelten. Markennamen und Logos gehören ihren Inhabern und dienen nur zum Wiedererkennen der eigenen Konten. Nur für eigene Konten oder mit Erlaubnis verwenden.
+[GPL-3.0](LICENSE), ohne Gewähr: Wer Gimbo Auth verändert weitergibt, muss den Quellcode unter derselben Lizenz offenlegen. Versionen bis 0.1.4 stehen unter MIT. Enthält AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (Apache-2.0) und Logos von [Simple Icons](https://simpleicons.org) (CC0), deren Bedingungen gelten. Markennamen und Logos gehören ihren Inhabern und dienen nur zum Wiedererkennen der eigenen Konten. Nur für eigene Konten oder mit Erlaubnis verwenden.
 
 ## Bauen
 
@@ -91,4 +91,4 @@ README-Bilder: `./gradlew :app:recordPaparazziDebug --tests '*PhoneShots*'`.
 
 ---
 
-<div align="center"><sub>Entwickelt von <a href="https://github.com/Hiarni">Hiarni</a> · <a href="LICENSE">MIT-Lizenz</a></sub></div>
+<div align="center"><sub>Entwickelt von <a href="https://github.com/Hiarni">Hiarni</a> · <a href="LICENSE">GPL-3.0</a></sub></div>
