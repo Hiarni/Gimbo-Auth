@@ -18,13 +18,14 @@
 - Inhalt und Knöpfe halten Abstand zu Notch und Kamera-Loch
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
 | Bereich | Was jetzt besser ist |
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Sperre-6366F1?style=flat-square" alt="Sperre"></picture> | Im Querformat ist das PIN-Tastenfeld nicht mehr unten abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Sperre-6366F1?style=flat-square" alt="Sperre"></picture> | Lässt sich der Tresor einmal nicht öffnen, gibt es „Erneut versuchen“, und „Neu beginnen“ legt den alten Tresor beiseite statt ihn zu löschen |
 | <picture><img src="https://img.shields.io/badge/Start-F59E0B?style=flat-square" alt="Start"></picture> | Auf der Willkommens- und der leeren Startseite verdecken die Knöpfe im Querformat keinen Text mehr |
 | <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | „Konto hinzufügen“ und die Logo-Auswahl lassen sich im Querformat blättern statt abgeschnitten zu sein |
 

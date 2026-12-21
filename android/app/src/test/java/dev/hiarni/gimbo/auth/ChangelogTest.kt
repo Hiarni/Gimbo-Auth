@@ -10,7 +10,7 @@ class ChangelogTest {
         assertEquals("0.1.7", all.first().version)
         assertEquals("0.1.0", all.last().version)
         assertEquals(2, all.first().points.size)
-        assertEquals(3, all.first().fixes.size)
+        assertEquals(4, all.first().fixes.size)
         // Englisch hat dieselben Versionen und gleich viele Punkte
         val en = Changelog.parse(File("../../CHANGELOG.en.md").readText())
         assertEquals(all.map { it.version to it.points.size + it.fixes.size }, en.map { it.version to it.points.size + it.fixes.size })

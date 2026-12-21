@@ -18,13 +18,14 @@
 - Content and buttons keep clear of the notch and camera cutout
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>
 
 <br>
 
 | Area | What is better now |
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Lock-6366F1?style=flat-square" alt="Lock"></picture> | In landscape the PIN pad is no longer cut off at the bottom |
+| <picture><img src="https://img.shields.io/badge/Lock-6366F1?style=flat-square" alt="Lock"></picture> | If the vault can't be opened once, there is "Try again", and "Start over" sets the old vault aside instead of deleting it |
 | <picture><img src="https://img.shields.io/badge/Start-F59E0B?style=flat-square" alt="Start"></picture> | On the welcome page and the empty start page the buttons no longer cover text in landscape |
 | <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | "Add account" and the logo picker scroll in landscape instead of being cut off |
 
