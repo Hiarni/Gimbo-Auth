@@ -47,6 +47,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -171,6 +172,10 @@ val SHEET = 560.dp
 
 /** Mittige Spalte: füllt schmale Fenster, wächst auf breiten nur bis [max]. Bildlauf gehört außen herum, damit er über die volle Breite geht. */
 fun Modifier.page(max: Dp = PAGE) = fillMaxWidth().wrapContentWidth().widthIn(max = max).fillMaxWidth()
+
+/** Dialoge mit Eingabefeld: mit der Standardbreite kommen sie quer (Höhe unter ~500 dp) nie zur Ruhe (Fund Gimbo Kalender). */
+val FieldDialog = DialogProperties(usePlatformDefaultWidth = false)
+fun Modifier.fieldDialog() = padding(24.dp).widthIn(max = SHEET)
 
 /** Seitenabstand für Listen, deren Inhalt mittig höchstens [max] breit sein soll. */
 fun sidePad(width: Dp, max: Dp, min: Dp = 16.dp) = if (width > max) (width - max) / 2 + min else min

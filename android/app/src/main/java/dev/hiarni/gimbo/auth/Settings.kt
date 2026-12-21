@@ -236,10 +236,11 @@ fun BackupPasswordDialog(change: Boolean, onClose: () -> Unit) {
     val ok = p1.length >= 8 && p1 == p2
     AlertDialog(
         onDismissRequest = { if (!busy) onClose() },
+        modifier = Modifier.fieldDialog(), properties = FieldDialog,
         shape = RoundedCornerShape(28.dp), containerColor = c.surface,
         title = { Text(if (change) t("Sicherungs-Passwort ändern", "Change backup password") else t("Sicherungs-Passwort", "Backup password"), fontWeight = FontWeight.SemiBold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     t("Verschlüsselt jede Sicherung. Merk es dir gut: ohne dieses Passwort lässt sich keine Sicherung öffnen, auch nicht von uns.",
                         "Encrypts every backup. Remember it well: without this password no backup can be opened, not even by us.") +
@@ -267,10 +268,11 @@ fun RestorePasswordDialog(wrong: Boolean, busy: Boolean, onOk: (CharArray) -> Un
     var p by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!busy) onCancel() },
+        modifier = Modifier.fieldDialog(), properties = FieldDialog,
         shape = RoundedCornerShape(28.dp), containerColor = c.surface,
         title = { Text(t("Sicherung öffnen", "Open backup"), fontWeight = FontWeight.SemiBold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(t("Das Sicherungs-Passwort von damals eingeben.", "Enter the backup password used back then."), fontSize = 13.sp, color = c.onSurfaceVariant)
                 Field(p, { p = it }, t("Sicherungs-Passwort", "Backup password"), secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
                     error = if (wrong) t("Falsches Passwort oder beschädigte Datei", "Wrong password or damaged file") else null, onDone = { if (p.isNotEmpty() && !busy) onOk(p.toCharArray()) })

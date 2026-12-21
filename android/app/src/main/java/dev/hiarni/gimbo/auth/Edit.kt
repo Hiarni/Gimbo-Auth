@@ -299,8 +299,8 @@ private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (Str
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Dialog(onClose) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Dialog(onClose, FieldDialog) {
+        Column(Modifier.fieldDialog().fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text(t("Logo wählen", "Choose logo"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.onSurface)
             Spacer(Modifier.height(12.dp))
             Field(q, { q = it }, t("Suchen (z. B. GitHub)", "Search (e.g. GitHub)"))
