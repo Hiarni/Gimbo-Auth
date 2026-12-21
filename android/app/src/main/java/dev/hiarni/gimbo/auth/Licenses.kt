@@ -54,7 +54,7 @@ fun LicensesScreen(onBack: () -> Unit) {
     var open by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Header(t("Open-Source-Lizenzen", "Open-source licenses"), onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).page().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Card(Modifier.padding(horizontal = 16.dp)) {
                 Text(
                     t("Gimbo Auth ist freie Software unter der GNU General Public License 3.0: Du darfst es nutzen, ändern und weitergeben, veränderte Fassungen aber nur mit Quellcode unter derselben Lizenz. Ohne Gewähr.",

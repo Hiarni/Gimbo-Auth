@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 
 class SettingsActions(
     val setLock: (Vault.Lock) -> Unit,
@@ -57,7 +58,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
     val uri = LocalUriHandler.current
     Column(Modifier.fillMaxSize()) {
         Header(t("Einstellungen", "Settings"), onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).page().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GroupTitle(t("Sicherheit", "Security"))
             SettingRow(
                 Ic.Lock, t("Sperre", "Lock"),

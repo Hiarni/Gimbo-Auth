@@ -34,6 +34,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -151,6 +164,34 @@ private class PressNode(private val source: InteractionSource, private val color
 }
 
 fun t(de: String, en: String) = if (Locale.getDefault().language == "de") de else en
+
+/** Höchstbreite der Seiten wie Kalender und Galerie; Blätter und Dialoge schmaler. */
+val PAGE = 720.dp
+val SHEET = 560.dp
+
+/** Mittige Spalte: füllt schmale Fenster, wächst auf breiten nur bis [max]. Bildlauf gehört außen herum, damit er über die volle Breite geht. */
+fun Modifier.page(max: Dp = PAGE) = fillMaxWidth().wrapContentWidth().widthIn(max = max).fillMaxWidth()
+
+/** Seitenabstand für Listen, deren Inhalt mittig höchstens [max] breit sein soll. */
+fun sidePad(width: Dp, max: Dp, min: Dp = 16.dp) = if (width > max) (width - max) / 2 + min else min
+
+/** Systemleisten und Kamera-Aussparung (Notch); die Tastatur regelt jede Seite selbst. */
+val SafeBars: WindowInsets @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/** Wenig Höhe, z. B. Handy quer: niedrigere Kopfzeile, kleinere Tasten. */
+@Composable
+fun isLow() = windowDp().height < 480.dp
+
+/** Breit wie im Kalender: ab 840 dp oder quer ab 600 dp. */
+@Composable
+fun isWide(): Boolean = windowDp().let { it.width >= 840.dp || (it.width >= 600.dp && it.width > it.height) }
+
+@Composable
+private fun windowDp(): DpSize = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { DpSize(it.width.toDp(), it.height.toDp()) } }
+
+/** Zweispaltig statt untereinander: breit und zu niedrig für alles in einer Spalte. */
+@Composable
+fun isSide() = isWide() && isLow()
 
 fun fmtWhen(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ms))
 
@@ -293,28 +334,31 @@ fun Pill(text: String, on: Boolean = false, onClick: () -> Unit) {
 }
 
 @Composable
-fun Header(title: String, onBack: (() -> Unit)? = null, actions: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(if (onBack != null) 12.dp else 24.dp, 22.dp, 18.dp, 14.dp), verticalAlignment = Alignment.Bottom) {
+fun Header(title: String, onBack: (() -> Unit)? = null, max: Dp = PAGE, actions: (@Composable () -> Unit)? = null) {
+    val low = isLow()
+    Row(Modifier.page(max).padding(if (onBack != null) 12.dp else 24.dp, if (low) 10.dp else 22.dp, 18.dp, if (low) 8.dp else 14.dp), verticalAlignment = Alignment.Bottom) {
         if (onBack != null) {
-            RoundAction(Ic.Back, t("Zurück", "Back"), onBack)
+            RoundAction(Ic.Back, t("Zurück", "Back"), onClick = onBack)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
             Text("GIMBO AUTH", style = TextStyle(brush = AuthGradient, fontSize = 11.sp, letterSpacing = 2.6.sp, fontWeight = FontWeight.Bold))
             Spacer(Modifier.height(2.dp))
-            Text(title, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, fontSize = if (low) 25.sp else 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions?.let { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { it() } }
     }
 }
 
 @Composable
-fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+fun RoundAction(icon: ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Box(
-        Modifier.size(44.dp).clip(CircleShape).background(c.surface).border(1.dp, c.outlineVariant, CircleShape).clickable(onClickLabel = label, onClick = onClick),
+        Modifier.size(44.dp).clip(CircleShape)
+            .then(if (primary) Modifier.background(c.primary) else Modifier.background(c.surface).border(1.dp, c.outlineVariant, CircleShape))
+            .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, tint = c.onSurface, modifier = Modifier.size(20.dp)) }
+    ) { Icon(icon, label, tint = if (primary) Color.White else c.onSurface, modifier = Modifier.size(20.dp)) }
 }
 
 @Composable
@@ -344,13 +388,24 @@ fun Confirm(title: String, text: String, ok: String, onOk: () -> Unit, onCancel:
 
 @Composable
 fun Centered(content: @Composable () -> Unit, buttons: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp),
-            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-        ) { content() }
+    // Handy quer: Text links, Knöpfe rechts, sonst verdecken die Knöpfe den Text
+    if (isSide()) Row(Modifier.fillMaxSize().page(1000.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        CenteredScroll(Modifier.weight(1f)) { content() }
+        Spacer(Modifier.width(32.dp))
+        Column(Modifier.weight(0.8f), verticalArrangement = Arrangement.spacedBy(4.dp)) { buttons() }
+    } else Column(Modifier.fillMaxSize().page(SHEET)) {
+        CenteredScroll(Modifier.weight(1f).padding(horizontal = 28.dp)) { content() }
         Column(Modifier.padding(20.dp, 0.dp, 20.dp, 26.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { buttons() }
     }
+}
+
+/** Mittig, blättert aber, wenn der Platz nicht reicht. */
+@Composable
+fun CenteredScroll(modifier: Modifier, content: @Composable () -> Unit) = BoxWithConstraints(modifier) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) { content() }
 }
 
 @Composable

@@ -133,12 +133,19 @@ fun EditScreen(
         group = group.trim(), color = color, icon = icon, pinned = start?.pinned ?: false, uses = start?.uses ?: 0, lastUsed = start?.lastUsed ?: 0,
     )
 
+    val save = {
+        tried = true
+        if (ok) onSave(draft)
+    }
+    // Handy quer: Speichern oben in der Kopfzeile, die Leiste unten nähme ein Viertel der Höhe
+    val low = isLow()
     Column(Modifier.fillMaxSize()) {
         Header(if (fresh) t("Neues Konto", "New account") else t("Bearbeiten", "Edit"), onBack) {
             if (!fresh) RoundAction(Ic.Trash, t("Löschen", "Delete")) { askDelete = true }
+            if (low) RoundAction(Ic.Check, if (fresh) t("Hinzufügen", "Add") else t("Speichern", "Save"), onClick = save)
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState(startScroll)).imePadding().padding(16.dp, 0.dp, 16.dp, 24.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(startScroll)).imePadding().page().padding(16.dp, 0.dp, 16.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Card {
@@ -231,11 +238,8 @@ fun EditScreen(
                     keyboard = KeyboardOptions(keyboardType = KeyboardType.Number), error = if (!periodOk) "1–3600" else null)
             }
         }
-        Column(Modifier.padding(20.dp, 8.dp, 20.dp, 20.dp)) {
-            AuthButton(if (fresh) t("Hinzufügen", "Add") else t("Speichern", "Save")) {
-                tried = true
-                if (ok) onSave(draft)
-            }
+        if (!low) Column(Modifier.page().padding(20.dp, 8.dp, 20.dp, 20.dp)) {
+            AuthButton(if (fresh) t("Hinzufügen", "Add") else t("Speichern", "Save"), onClick = save)
         }
     }
     if (picking) LogoPicker(
@@ -296,12 +300,12 @@ private fun LogoPicker(issuer: String, onPick: (String) -> Unit, onPicture: (Str
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Dialog(onClose) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surface).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text(t("Logo wählen", "Choose logo"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.onSurface)
             Spacer(Modifier.height(12.dp))
             Field(q, { q = it }, t("Suchen (z. B. GitHub)", "Search (e.g. GitHub)"))
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(230.dp)) {
+            Box(Modifier.fillMaxWidth().height(if (isLow()) 150.dp else 230.dp)) {
                 if (found.isEmpty()) Text(
                     if (q.isBlank()) t("Namen eingeben", "Type a name")
                     else t("Kein Logo gefunden. Ein eigenes Bild geht immer.", "No logo found. Your own picture always works."),

@@ -12,6 +12,24 @@
 
 </div>
 
+## 0.1.7
+
+- Querformat und Tablets: Codes in mehreren Spalten, Seiten mittig statt über die volle Breite, Sperre und Willkommen nebeneinander, Speichern und „+“ oben in der Kopfzeile
+- Inhalt und Knöpfe halten Abstand zu Notch und Kamera-Loch
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sperre-6366F1?style=flat-square" alt="Sperre"></picture> | Im Querformat ist das PIN-Tastenfeld nicht mehr unten abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Start-F59E0B?style=flat-square" alt="Start"></picture> | Auf der Willkommens- und der leeren Startseite verdecken die Knöpfe im Querformat keinen Text mehr |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | „Konto hinzufügen“ und die Logo-Auswahl lassen sich im Querformat blättern statt abgeschnitten zu sein |
+
+</details>
+
 ## 0.1.6
 
 - Gimbo Auth steht ab jetzt unter der GPL-3.0: Veränderte Fassungen dürfen nur mit offenem Quellcode weitergegeben werden

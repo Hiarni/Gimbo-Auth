@@ -34,9 +34,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -345,7 +345,7 @@ class MainActivity : FragmentActivity() {
         )
 
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            val inner = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            val inner = Modifier.fillMaxSize().windowInsetsPadding(SafeBars)
             when {
                 broken -> Box(inner) {
                     BrokenScreen {
@@ -502,7 +502,7 @@ class MainActivity : FragmentActivity() {
             LaunchedEffect(sn) { if (sn != null) { delay(if (sn.action != null) 5000 else 3000); if (snack === sn) snack = null } }
             AnimatedVisibility(sn != null, Modifier.align(Alignment.BottomStart), enter = fadeIn(), exit = fadeOut()) {
                 if (sn != null) Row(
-                    Modifier.navigationBarsPadding().padding(16.dp, 0.dp, 100.dp, 30.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    Modifier.windowInsetsPadding(SafeBars).padding(16.dp, 0.dp, 100.dp, 30.dp).widthIn(max = SHEET).fillMaxWidth().clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF27223F)).padding(16.dp, 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

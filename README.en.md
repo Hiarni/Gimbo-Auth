@@ -48,7 +48,7 @@ For GitHub, Google, Microsoft, your bank and anything that asks for an "authenti
 |---|---|
 | **Adding** | QR code by camera or from a picture, key by hand, export from Google Authenticator |
 | **Codes** | TOTP and HOTP, SHA-1/256/512, 6 to 10 digits; tap copies, shortly before expiry the next code shows below |
-| **Overview** | List, compact or tiles in three sizes; own order, A–Z or most used; groups, search, pinning |
+| **Overview** | List, compact or tiles in three sizes; own order, A–Z or most used; groups, search, pinning; several columns in landscape and on tablets |
 | **Look** | Logo automatic, searched or from the service's website; otherwise color, symbol, emoji or your own picture |
 | **Lock** | PIN, password, fingerprint or phone lock (face too); locks at once or after up to 15 minutes |
 | **Backup** | Now or after every change, locally or to any cloud app; restore without duplicates |

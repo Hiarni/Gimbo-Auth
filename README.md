@@ -48,7 +48,7 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 |---|---|
 | **Hinzufügen** | QR-Code per Kamera oder aus einem Bild, Schlüssel von Hand, Export aus Google Authenticator |
 | **Codes** | TOTP und HOTP, SHA-1/256/512, 6 bis 10 Stellen; Tippen kopiert, kurz vor Ablauf steht der nächste Code darunter |
-| **Übersicht** | Liste, kompakt oder Kacheln in drei Größen; eigene Reihenfolge, A–Z oder häufig genutzt; Gruppen, Suche, Anheften |
+| **Übersicht** | Liste, kompakt oder Kacheln in drei Größen; eigene Reihenfolge, A–Z oder häufig genutzt; Gruppen, Suche, Anheften; quer und auf Tablets mehrspaltig |
 | **Aussehen** | Logo automatisch, gesucht oder von der Website des Dienstes; sonst Farbe, Symbol, Emoji oder eigenes Bild |
 | **Sperre** | PIN, Passwort, Fingerabdruck oder Handy-Sperre (auch Gesicht); sperrt sofort oder nach bis zu 15 Minuten |
 | **Sicherung** | Jetzt oder nach jeder Änderung, lokal oder in jede Cloud-App; Wiederherstellen ohne Doppelte |

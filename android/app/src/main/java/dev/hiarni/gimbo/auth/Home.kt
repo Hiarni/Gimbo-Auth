@@ -12,6 +12,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +56,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -113,6 +122,9 @@ class HomeActions(
 
 enum class AddWay { Scan, Image, Manual, Import }
 
+/** Codes dürfen breiter stehen als andere Seiten: auf Tablets drei, vier Spalten. */
+private val HOME = 1200.dp
+
 fun ordered(list: List<Entry>, sort: Int): List<Entry> {
     val sorted = when (sort) {
         1 -> list.sortedBy { it.title.lowercase() + "\u0000" + it.name.lowercase() }
@@ -141,22 +153,25 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
         }
     }
     val clock = fixedClock ?: rememberClock(shown.any { !it.hotp })
+    val low = isLow()
     BackHandler(adding || searching) { if (adding) adding = false else { searching = false; query = "" } }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (searching) SearchBar(query, { query = it }) { searching = false; query = "" }
-            else Header(t("Codes", "Codes")) {
+            else Header(t("Codes", "Codes"), max = HOME) {
                 if (entries.isNotEmpty()) RoundAction(Ic.Search, t("Suchen", "Search")) { searching = true }
                 Box {
                     RoundAction(Ic.Grid, t("Ansicht", "View")) { menu = true }
                     ViewMenu(menu, s, entries.size > 1, { menu = false }, a.reorder)
                 }
-                RoundAction(Ic.Settings, t("Einstellungen", "Settings"), a.settings)
+                RoundAction(Ic.Settings, t("Einstellungen", "Settings"), onClick = a.settings)
+                // Handy quer: „+“ oben statt schwebend, unten läge er auf den Codes der rechten Spalte
+                if (low && entries.isNotEmpty()) RoundAction(Ic.Plus, t("Hinzufügen", "Add"), primary = true) { adding = true }
             }
-            if (!searching) UpdateCard(Updater.state, a.install)
+            if (!searching) Box(Modifier.page(HOME)) { UpdateCard(Updater.state, a.install) }
             if (groups.isNotEmpty() && !searching) {
-                LazyRow(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(Modifier.page(HOME), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item { Pill(t("Alle", "All"), group.isEmpty()) { Vault.editSettings { it.copy(group = "") } } }
                     items(groups) { g -> Pill(g, g == group) { Vault.editSettings { it.copy(group = g) } } }
                 }
@@ -165,28 +180,29 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
                 entries.isEmpty() -> Empty(a.add)
                 shown.isEmpty() -> Text(
                     t("Nichts gefunden", "Nothing found"), color = c.onSurfaceVariant, fontSize = 14.sp,
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.page(HOME).padding(24.dp),
                 )
-                else -> {
-                    val pad = PaddingValues(16.dp, 0.dp, 16.dp, 110.dp)
-                    val card: @Composable (Entry) -> Unit = { e ->
-                        EntryCard(
-                            e, s, clock, revealed = !s.hide || e.id in revealed, a = a,
-                            onReveal = { revealed = revealed + e.id },
-                        )
+                else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val side = sidePad(maxWidth, HOME)
+                    val pad = PaddingValues(side, 0.dp, side, if (low) 24.dp else 110.dp)
+                    // Liste und Kompakt werden auf breiten Bildschirmen mehrspaltig statt Karten über die volle Breite
+                    val min = if (s.layout == 2) when (s.size) { 0 -> 140.dp; 2 -> 172.dp; else -> 160.dp }
+                    else when (s.size) { 0 -> 300.dp; 2 -> 400.dp; else -> 340.dp }
+                    LazyVerticalGrid(
+                        GridCells.Adaptive(min), Modifier.fillMaxSize(), contentPadding = pad,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(if (s.layout == 1) 6.dp else 10.dp),
+                    ) {
+                        items(shown, key = { it.id }) { e ->
+                            EntryCard(
+                                e, s, clock, revealed = !s.hide || e.id in revealed, a = a,
+                                onReveal = { revealed = revealed + e.id },
+                            )
+                        }
                     }
-                    if (s.layout == 2) LazyVerticalGrid(
-                        GridCells.Adaptive(when (s.size) { 0 -> 140.dp; 2 -> 172.dp; else -> 160.dp }), Modifier.fillMaxSize(), contentPadding = pad,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) { items(shown, key = { it.id }) { card(it) } }
-                    else LazyColumn(
-                        Modifier.fillMaxSize(), contentPadding = pad,
-                        verticalArrangement = Arrangement.spacedBy(if (s.layout == 1) 6.dp else 10.dp),
-                    ) { items(shown, key = { it.id }) { card(it) } }
                 }
             }
         }
-        if (entries.isNotEmpty()) Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(22.dp)) {
+        if (entries.isNotEmpty() && !low) Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(22.dp)) {
             Box(
                 Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)).background(c.primary).clickable(onClickLabel = t("Hinzufügen", "Add")) { adding = true },
                 contentAlignment = Alignment.Center,
@@ -201,7 +217,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
     val c = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    Row(Modifier.fillMaxWidth().padding(16.dp, 22.dp, 16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.page(HOME).padding(16.dp, if (isLow()) 10.dp else 22.dp, 16.dp, if (isLow()) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.outlineVariant, RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp),
@@ -218,7 +234,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
             }
         }
         Spacer(Modifier.width(8.dp))
-        RoundAction(Ic.Close, t("Suche schließen", "Close search"), onClose)
+        RoundAction(Ic.Close, t("Suche schließen", "Close search"), onClick = onClose)
     }
 }
 
@@ -272,10 +288,24 @@ private fun Empty(add: (AddWay) -> Unit) = Centered({
 @Composable
 fun AddSheet(onDismiss: () -> Unit, onPick: (AddWay) -> Unit) {
     val c = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
+    // Abdunkeln bis an den Rand, auch unter Statusleiste und Aussparung; unter dem Blatt dessen Farbe weiter
+    val ins = SafeBars
+    val dens = LocalDensity.current
+    val dir = LocalLayoutDirection.current
+    val sheetMax = with(dens) { SHEET.toPx() }
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val l = ins.getLeft(dens, dir).toFloat(); val t = ins.getTop(dens).toFloat()
+            val r = ins.getRight(dens, dir).toFloat(); val b = ins.getBottom(dens).toFloat()
+            drawRect(Color.Black.copy(alpha = 0.4f), Offset(-l, -t), Size(size.width + l + r, size.height + t + b))
+            val w = minOf(sheetMax, size.width)
+            drawRect(c.background, Offset((size.width - w) / 2, size.height), Size(w, b))
+        }.clickable(onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp, 28.dp, 0.dp, 0.dp)).background(c.background).clickable(enabled = false) {}
-                .navigationBarsPadding().padding(16.dp, 18.dp, 16.dp, 16.dp),
+            Modifier.widthIn(max = SHEET).fillMaxWidth().clip(RoundedCornerShape(28.dp, 28.dp, 0.dp, 0.dp)).background(c.background).clickable(enabled = false) {}
+                .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp, 18.dp, 16.dp, 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(t("Konto hinzufügen", "Add account"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.onBackground, modifier = Modifier.padding(8.dp, 0.dp, 0.dp, 6.dp))
@@ -425,50 +455,53 @@ fun ReorderScreen(entries: List<Entry>, onDone: (List<Entry>) -> Unit, onBack: (
     var dragId by remember { mutableStateOf<String?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val state = rememberLazyListState()
-    Column(Modifier.fillMaxSize()) {
-        Header(t("Anordnen", "Arrange"), onBack) { RoundAction(Ic.Check, t("Fertig", "Done")) { onDone(list) } }
-        Text(
-            t("Am Griff rechts ziehen. Oben gehaltene Konten bleiben immer oben.", "Drag by the handle on the right. Pinned accounts always stay on top."),
-            fontSize = 13.sp, color = c.onSurfaceVariant, modifier = Modifier.padding(24.dp, 0.dp, 24.dp, 10.dp),
-        )
-        // shortcut: kein automatisches Blättern beim Ziehen an den Rand, erst nötig bei sehr langen Listen
-        LazyColumn(Modifier.weight(1f), state, PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(list, key = { it.id }) { e ->
-                val dragging = e.id == dragId
-                Row(
-                    Modifier.zIndex(if (dragging) 1f else 0f).graphicsLayer { translationY = if (dragging) offset else 0f; shadowElevation = if (dragging) 12f else 0f }
-                        .fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).border(1.dp, if (dragging) MaterialTheme.colorScheme.primary else c.outlineVariant, RoundedCornerShape(20.dp))
-                        .padding(14.dp, 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Avatar(e, 36.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(e.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (e.sub.isNotBlank()) Text(e.sub, fontSize = 12.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Box(
-                        Modifier.size(44.dp).pointerInput(e.id) {
-                            detectDragGestures(
-                                onDragStart = { dragId = e.id; offset = 0f },
-                                onDragEnd = { dragId = null; offset = 0f },
-                                onDragCancel = { dragId = null; offset = 0f },
-                            ) { ch, d ->
-                                ch.consume()
-                                offset += d.y
-                                val info = state.layoutInfo.visibleItemsInfo
-                                val cur = info.firstOrNull { it.key == e.id } ?: return@detectDragGestures
-                                val mid = cur.offset + cur.size / 2 + offset
-                                val target = info.firstOrNull { it.key != e.id && mid.toInt() in it.offset until it.offset + it.size }
-                                if (target != null) {
-                                    val from = list.indexOfFirst { it.id == e.id }
-                                    list = list.toMutableList().apply { add(target.index, removeAt(from)) }
-                                    offset += cur.offset - target.offset
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = sidePad(maxWidth, PAGE)
+        Column(Modifier.fillMaxSize()) {
+            Header(t("Anordnen", "Arrange"), onBack) { RoundAction(Ic.Check, t("Fertig", "Done")) { onDone(list) } }
+            Text(
+                t("Am Griff rechts ziehen. Oben gehaltene Konten bleiben immer oben.", "Drag by the handle on the right. Pinned accounts always stay on top."),
+                fontSize = 13.sp, color = c.onSurfaceVariant, modifier = Modifier.page().padding(24.dp, 0.dp, 24.dp, 10.dp),
+            )
+            // shortcut: kein automatisches Blättern beim Ziehen an den Rand, erst nötig bei sehr langen Listen
+            LazyColumn(Modifier.weight(1f), state, PaddingValues(side, 0.dp, side, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(list, key = { it.id }) { e ->
+                    val dragging = e.id == dragId
+                    Row(
+                        Modifier.zIndex(if (dragging) 1f else 0f).graphicsLayer { translationY = if (dragging) offset else 0f; shadowElevation = if (dragging) 12f else 0f }
+                            .fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).border(1.dp, if (dragging) MaterialTheme.colorScheme.primary else c.outlineVariant, RoundedCornerShape(20.dp))
+                            .padding(14.dp, 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Avatar(e, 36.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(e.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (e.sub.isNotBlank()) Text(e.sub, fontSize = 12.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Box(
+                            Modifier.size(44.dp).pointerInput(e.id) {
+                                detectDragGestures(
+                                    onDragStart = { dragId = e.id; offset = 0f },
+                                    onDragEnd = { dragId = null; offset = 0f },
+                                    onDragCancel = { dragId = null; offset = 0f },
+                                ) { ch, d ->
+                                    ch.consume()
+                                    offset += d.y
+                                    val info = state.layoutInfo.visibleItemsInfo
+                                    val cur = info.firstOrNull { it.key == e.id } ?: return@detectDragGestures
+                                    val mid = cur.offset + cur.size / 2 + offset
+                                    val target = info.firstOrNull { it.key != e.id && mid.toInt() in it.offset until it.offset + it.size }
+                                    if (target != null) {
+                                        val from = list.indexOfFirst { it.id == e.id }
+                                        list = list.toMutableList().apply { add(target.index, removeAt(from)) }
+                                        offset += cur.offset - target.offset
+                                    }
                                 }
-                            }
-                        },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Ic.Drag, t("Ziehen", "Drag"), tint = c.onSurfaceVariant) }
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Ic.Drag, t("Ziehen", "Drag"), tint = c.onSurfaceVariant) }
+                    }
                 }
             }
         }

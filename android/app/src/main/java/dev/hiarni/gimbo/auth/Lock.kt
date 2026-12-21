@@ -3,6 +3,10 @@ package dev.hiarni.gimbo.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,20 +61,23 @@ class Bio(
 @Composable
 fun PinPad(pin: String, onPin: (String) -> Unit, onOk: () -> Unit, okEnabled: Boolean, max: Int = 12) {
     val c = MaterialTheme.colorScheme
+    // Handy quer: vier Reihen à 72 dp passen nicht in die Höhe
+    val low = isLow()
+    val key = if (low) 54.dp else 72.dp
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (pin.isEmpty()) Text(" ", fontSize = 12.sp)
             repeat(pin.length) { Box(Modifier.size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)) }
         }
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(if (low) 10.dp else 26.dp))
         val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "ok")
         keys.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (low) 18.dp else 22.dp)) {
                 row.forEach { k ->
                     val label = when (k) { "<" -> t("Löschen", "Delete"); "ok" -> t("Bestätigen", "Confirm"); else -> k }
                     val enabled = when (k) { "<" -> pin.isNotEmpty(); "ok" -> okEnabled; else -> pin.length < max }
                     Box(
-                        Modifier.size(72.dp).clip(CircleShape)
+                        Modifier.size(key).clip(CircleShape)
                             .background(if (k == "ok" && okEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else if (k.length == 1 && k[0].isDigit()) c.surface else Color.Transparent)
                             .clickable(enabled = enabled, onClickLabel = label) {
                                 when (k) { "<" -> onPin(pin.dropLast(1)); "ok" -> onOk(); else -> onPin(pin + k) }
@@ -80,33 +87,23 @@ fun PinPad(pin: String, onPin: (String) -> Unit, onOk: () -> Unit, okEnabled: Bo
                         when (k) {
                             "<" -> Icon(Ic.Backspace, label, tint = if (enabled) c.onSurface else c.onSurfaceVariant.copy(alpha = 0.3f), modifier = Modifier.size(24.dp))
                             "ok" -> Icon(Ic.Check, label, tint = if (enabled) MaterialTheme.colorScheme.primary else c.onSurfaceVariant.copy(alpha = 0.3f), modifier = Modifier.size(28.dp))
-                            else -> Text(k, fontSize = 28.sp, fontWeight = FontWeight.Medium, color = c.onSurface)
+                            else -> Text(k, fontSize = if (low) 24.sp else 28.sp, fontWeight = FontWeight.Medium, color = c.onSurface)
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(if (low) 6.dp else 12.dp))
         }
     }
 }
 
 @Composable
 fun PhoneLockScreen(bio: Bio) {
-    val c = MaterialTheme.colorScheme
     LaunchedEffect(Unit) { bio.phoneUnlock() }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(0.6f))
+    Centered({
         Orb(Ic.Lock, 56.dp)
-        Spacer(Modifier.height(18.dp))
-        Text("Gimbo Auth", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.onBackground)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            t("Mit Fingerabdruck, Gesicht oder der Sperre deines Handys entsperren", "Unlock with fingerprint, face or your phone's lock"),
-            fontSize = 14.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp),
-        )
-        Spacer(Modifier.weight(0.4f))
-        Column(Modifier.padding(20.dp, 0.dp, 20.dp, 26.dp)) { AuthButton(t("Entsperren", "Unlock"), onClick = bio.phoneUnlock) }
-    }
+        BigText("Gimbo Auth", t("Mit Fingerabdruck, Gesicht oder der Sperre deines Handys entsperren", "Unlock with fingerprint, face or your phone's lock"))
+    }) { AuthButton(t("Entsperren", "Unlock"), onClick = bio.phoneUnlock) }
 }
 
 @Composable
@@ -133,8 +130,7 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
             }
         }
     }
-    Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(0.6f))
+    val info: @Composable () -> Unit = {
         Orb(Ic.Lock, 56.dp)
         Spacer(Modifier.height(18.dp))
         Text("Gimbo Auth", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.onBackground)
@@ -148,10 +144,11 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
             },
             fontSize = 14.sp, color = if (wrong || wait > 0) Coral else c.onSurfaceVariant, textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(26.dp))
+    }
+    val input: @Composable () -> Unit = {
         if (busy) CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
         else if (pinMode) PinPad(pin, { pin = it; wrong = false }, tryIt, pin.length >= 4 && wait == 0L)
-        else Column(Modifier.padding(horizontal = 24.dp)) {
+        else Column(Modifier.widthIn(max = SHEET).padding(horizontal = 24.dp)) {
             Field(
                 pin, { pin = it; wrong = false }, t("Passwort", "Password"), secret = true,
                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), onDone = { if (pin.isNotEmpty()) tryIt() },
@@ -159,7 +156,8 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
             Spacer(Modifier.height(12.dp))
             AuthButton(t("Entsperren", "Unlock"), enabled = pin.isNotEmpty() && wait == 0L, onClick = tryIt)
         }
-        Spacer(Modifier.weight(0.4f))
+    }
+    val bioLink: @Composable () -> Unit = {
         if (bioOn && bio.available) Row(
             Modifier.clip(CircleShape).clickable(enabled = wait == 0L) { bio.unlock() }.padding(16.dp, 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -167,6 +165,22 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
             Icon(Ic.Key, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Text("  " + t("Mit Fingerabdruck entsperren", "Unlock with fingerprint"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
+    }
+    // Handy quer: Tastenfeld rechts neben den Text, untereinander wäre es unten abgeschnitten
+    if (isSide()) Row(Modifier.fillMaxSize().imePadding().page(1000.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        CenteredScroll(Modifier.weight(1f)) {
+            info()
+            Spacer(Modifier.height(14.dp))
+            bioLink()
+        }
+        CenteredScroll(Modifier.weight(1f)) { input() }
+    } else Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.weight(0.6f))
+        info()
+        Spacer(Modifier.height(26.dp))
+        input()
+        Spacer(Modifier.weight(0.4f))
+        bioLink()
         Spacer(Modifier.height(28.dp))
     }
 }
@@ -187,33 +201,46 @@ fun SetSecretScreen(type: Vault.Lock, onDone: (CharArray) -> Unit, onBack: () ->
         else if (first == value) onDone(value.toCharArray())
         else { mismatch = true; first = null; value = "" }
     }
+    val hint: @Composable () -> Unit = {
+        Text(
+            when {
+                mismatch -> t("Die beiden Eingaben waren verschieden. Bitte neu.", "The two entries did not match. Please start over.")
+                first == null -> if (pinMode) t("Mindestens 4 Ziffern, 6 oder mehr sind sicherer.", "At least 4 digits, 6 or more are safer.")
+                else t("Mindestens 6 Zeichen.", "At least 6 characters.")
+                else -> t("Zur Bestätigung noch einmal.", "Once more to confirm.")
+            },
+            fontSize = 14.sp, color = if (mismatch) Coral else c.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            t("Ohne PIN/Passwort kommt niemand an die Codes, auch du nicht: Lege darum auch eine Sicherung an.",
+                "Without the PIN/password nobody can reach the codes, not even you: so also create a backup."),
+            fontSize = 12.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+    }
+    val input: @Composable () -> Unit = {
+        if (pinMode) PinPad(value, { value = it; mismatch = false }, submit, value.length >= minLen)
+        else Column(Modifier.widthIn(max = SHEET)) {
+            Field(value, { value = it; mismatch = false }, if (first == null) t("Passwort", "Password") else t("Passwort wiederholen", "Repeat password"),
+                secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password))
+            Spacer(Modifier.height(12.dp))
+            AuthButton(if (first == null) t("Weiter", "Next") else t("Festlegen", "Set"), enabled = value.length >= minLen, onClick = submit)
+        }
+    }
     Column(Modifier.fillMaxSize().imePadding()) {
         Header(if (pinMode) t("PIN festlegen", "Set PIN") else t("Passwort festlegen", "Set password"), onBack)
-        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (isSide()) Row(Modifier.weight(1f).page(1000.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            CenteredScroll(Modifier.weight(1f)) { hint() }
+            Spacer(Modifier.width(32.dp))
+            CenteredScroll(Modifier.weight(1f)) { input() }
+        } else Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Spacer(Modifier.height(8.dp))
-            Text(
-                when {
-                    mismatch -> t("Die beiden Eingaben waren verschieden. Bitte neu.", "The two entries did not match. Please start over.")
-                    first == null -> if (pinMode) t("Mindestens 4 Ziffern, 6 oder mehr sind sicherer.", "At least 4 digits, 6 or more are safer.")
-                    else t("Mindestens 6 Zeichen.", "At least 6 characters.")
-                    else -> t("Zur Bestätigung noch einmal.", "Once more to confirm.")
-                },
-                fontSize = 14.sp, color = if (mismatch) Coral else c.onSurfaceVariant, textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                t("Ohne PIN/Passwort kommt niemand an die Codes, auch du nicht: Lege darum auch eine Sicherung an.",
-                    "Without the PIN/password nobody can reach the codes, not even you: so also create a backup."),
-                fontSize = 12.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center,
-            )
+            hint()
             Spacer(Modifier.height(30.dp))
-            if (pinMode) PinPad(value, { value = it; mismatch = false }, submit, value.length >= minLen)
-            else {
-                Field(value, { value = it; mismatch = false }, if (first == null) t("Passwort", "Password") else t("Passwort wiederholen", "Repeat password"),
-                    secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password))
-                Spacer(Modifier.height(12.dp))
-                AuthButton(if (first == null) t("Weiter", "Next") else t("Festlegen", "Set"), enabled = value.length >= minLen, onClick = submit)
-            }
+            input()
         }
     }
 }

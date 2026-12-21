@@ -23,6 +23,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -103,7 +106,7 @@ fun ScanScreen(onResult: (String) -> Unit, onImage: () -> Unit, onClose: () -> U
         else {
             // Nach „Nicht mehr fragen“ zeigt Android keinen Dialog mehr: dann in die App-Einstellungen
             val blocked = asked > 0 && !(ctx as Activity).shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
-            Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.align(Alignment.Center).widthIn(max = SHEET).verticalScroll(rememberScrollState()).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Orb(Ic.Camera, 56.dp)
                 Spacer(Modifier.height(20.dp))
                 Text(t("Kamera für den QR-Code", "Camera for the QR code"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -121,8 +124,10 @@ fun ScanScreen(onResult: (String) -> Unit, onImage: () -> Unit, onClose: () -> U
             }
         }
         Row(Modifier.statusBarsPadding().padding(16.dp)) { Dark(Ic.Close, t("Schließen", "Close"), onClose) }
+        // Handy quer: rechts neben den Rahmen, unten läge der Knopf auf dem Hinweis
+        val side = isSide()
         Row(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp),
+            Modifier.align(if (side) Alignment.CenterEnd else Alignment.BottomCenter).navigationBarsPadding().padding(end = if (side) 28.dp else 0.dp, bottom = if (side) 0.dp else 28.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -201,8 +206,8 @@ private fun Camera(onResult: (String) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         AndroidView({ view }, Modifier.fillMaxSize())
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(250.dp).border(3.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(34.dp)))
-            Spacer(Modifier.height(18.dp))
+            Box(Modifier.size(if (isLow()) 190.dp else 250.dp).border(3.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(34.dp)))
+            Spacer(Modifier.height(if (isLow()) 10.dp else 18.dp))
             Text(
                 t("QR-Code in den Rahmen halten", "Hold the QR code inside the frame"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(14.dp, 7.dp),
