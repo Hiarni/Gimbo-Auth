@@ -134,6 +134,14 @@ fun ordered(list: List<Entry>, sort: Int): List<Entry> {
     return sorted.filter { it.pinned } + sorted.filter { !it.pinned }
 }
 
+/** Reihenfolge aus „Anordnen“ auf den aktuellen Stand legen: was inzwischen dazukam oder sich änderte, bleibt. */
+fun applyOrder(current: List<Entry>, order: List<Entry>): List<Entry> {
+    val byId = current.associateBy { it.id }
+    val sorted = order.mapNotNull { byId[it.id] }
+    val ids = sorted.mapTo(HashSet()) { it.id }
+    return sorted + current.filter { it.id !in ids }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Clock? = null) {

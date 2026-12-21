@@ -433,7 +433,7 @@ class MainActivity : FragmentActivity() {
                         Screen.Reorder -> {
                             BackHandler { screen = Screen.Home }
                             ReorderScreen(Vault.entries, { list ->
-                                Vault.update(list)
+                                Vault.update(applyOrder(Vault.entries, list))
                                 Vault.editSettings { it.copy(sort = 0) }
                                 screen = Screen.Home
                             }) { screen = Screen.Home }
