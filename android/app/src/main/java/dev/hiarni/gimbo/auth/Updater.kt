@@ -241,7 +241,7 @@ object Updater {
             kotlin.check(info.size <= 0 || file.length() == info.size) { "size" }
             // Die signierte Prüfsumme muss zur geladenen Datei passen, sonst nützt die Signatur nichts
             val md = MessageDigest.getInstance("SHA-256")
-            DigestInputStream(file.inputStream(), md).use { val buf = ByteArray(64 * 1024); while (it.read(buf) >= 0) Unit }
+            DigestInputStream(file.inputStream(), md).use { val buf = ByteArray(64 * 1024); while (it.read(buf) >= 0) {} }
             val sha = md.digest()
             kotlin.check(sha.joinToString("") { "%02x".format(it) } == info.sha256) { "sha256" }
         } catch (e: Exception) {

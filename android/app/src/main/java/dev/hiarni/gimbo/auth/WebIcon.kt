@@ -74,7 +74,7 @@ object WebIcon {
             val bytes = get(url, 512 * 1024, deadline) ?: return false
             val bmp = decode(bytes) ?: return false
             if (best == null || bmp.width > best!!.width) { best?.recycle(); best = bmp } else bmp.recycle()
-            return best!!.width >= 48
+            return best.width >= 48
         }
         if (take(URL("https://$site/apple-touch-icon.png"))) return best
         val html = get(URL("https://$site/"), 384 * 1024, deadline)?.toString(Charsets.UTF_8)
