@@ -349,7 +349,8 @@ class MainActivity : FragmentActivity() {
             when {
                 broken -> Box(inner) {
                     BrokenScreen {
-                        File(filesDir, "vault.bin").delete(); File(filesDir, "lock.json").delete()
+                        // Beiseitelegen statt löschen: war der Fehler nur vorübergehend, lässt sich der alte Tresor noch retten
+                        File(filesDir, "vault.bin").renameTo(File(filesDir, "vault.alt")); File(filesDir, "lock.json").renameTo(File(filesDir, "lock.alt"))
                         scope.launch { Vault.create(); broken = false; screen = Screen.Home }
                     }
                 }
