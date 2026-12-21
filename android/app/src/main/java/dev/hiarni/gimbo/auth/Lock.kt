@@ -283,17 +283,18 @@ fun BioOfferScreen(bio: Bio, onDone: () -> Unit) = Centered({
 
 /** Tresor unlesbar (z. B. Schlüsselspeicher zurückgesetzt): nichts überschreiben ohne Rückfrage. */
 @Composable
-fun BrokenScreen(onReset: () -> Unit) {
+fun BrokenScreen(onRetry: () -> Unit, onReset: () -> Unit) {
     var ask by remember { mutableStateOf(false) }
     Centered({
         Orb(Ic.Info, 56.dp)
         BigText(
             t("Tresor nicht lesbar", "Vault can't be read"),
-            t("Der Schlüssel im Sicherheitschip passt nicht mehr (z. B. nach einem Zurücksetzen). Mit einer Sicherung kannst du neu beginnen und sie laden.",
-                "The key in the security chip no longer matches (e.g. after a reset). With a backup you can start over and load it."),
+            t("Oft hilft ein neuer Versuch oder ein Neustart des Handys. Passt der Schlüssel im Sicherheitschip nicht mehr (z. B. nach einem Zurücksetzen), beginne neu und lade deine Sicherung.",
+                "Often another try or restarting the phone helps. If the key in the security chip no longer matches (e.g. after a reset), start over and load your backup."),
         )
     }) {
-        AuthButton(t("Neu beginnen", "Start over")) { ask = true }
+        AuthButton(t("Erneut versuchen", "Try again"), onClick = onRetry)
+        AuthButton(t("Neu beginnen", "Start over"), primary = false) { ask = true }
     }
     if (ask) Confirm(
         t("Neu beginnen?", "Start over?"),
