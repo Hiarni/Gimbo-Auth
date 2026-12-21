@@ -92,8 +92,7 @@ object Otp {
 
     /** 123 456, 1234 5678, 12 345 678 (7 Stellen: 123 4567). */
     fun group(code: String): String = when (code.length) {
-        6 -> code.substring(0, 3) + " " + code.substring(3)
-        7 -> code.substring(0, 3) + " " + code.substring(3)
+        6, 7 -> code.substring(0, 3) + " " + code.substring(3)
         8 -> code.substring(0, 4) + " " + code.substring(4)
         9 -> code.chunked(3).joinToString(" ")
         else -> code.chunked(5).joinToString(" ")
