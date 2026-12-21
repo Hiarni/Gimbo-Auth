@@ -12,6 +12,21 @@
 
 </div>
 
+## 0.1.8
+
+- Arranging is now safe even if something changes meanwhile
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | An account restored or a logo loaded while “Arrange” is open is no longer lost on “Done” |
+
+</details>
+
 ## 0.1.7
 
 - Landscape and tablets: codes in several columns, pages centered instead of full width, lock and welcome side by side, save and "+" up in the header

@@ -12,6 +12,21 @@
 
 </div>
 
+## 0.1.8
+
+- Anordnen ist jetzt sicher, auch wenn sich währenddessen etwas ändert
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | Ein während „Anordnen“ wiederhergestelltes Konto oder gerade geladenes Logo geht bei „Fertig“ nicht mehr verloren |
+
+</details>
+
 ## 0.1.7
 
 - Querformat und Tablets: Codes in mehreren Spalten, Seiten mittig statt über die volle Breite, Sperre und Willkommen nebeneinander, Speichern und „+“ oben in der Kopfzeile
