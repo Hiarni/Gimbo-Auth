@@ -23,4 +23,16 @@ class LockTypeTest {
         // lock.json speichert den Namen: umbenennen hieße, dass eine bestehende Sperre als „keine“ gelesen wird
         assertEquals(listOf("None", "Pin", "Password", "Device"), Lock.entries.map { it.name })
     }
+
+    @Test fun wartezeitNachFehlversuchen() {
+        // Die Bremse gegen Durchprobieren der PIN: 0 hieße beliebig viele Versuche
+        assertEquals(0L, lockoutMs(0))
+        assertEquals(0L, lockoutMs(4))
+        assertEquals(30_000L, lockoutMs(5))
+        assertEquals(60_000L, lockoutMs(6))
+        assertEquals(120_000L, lockoutMs(7))
+        assertEquals(15 * 60_000L, lockoutMs(10))
+        assertEquals(15 * 60_000L, lockoutMs(50))
+        assertEquals(15 * 60_000L, lockoutMs(Int.MAX_VALUE))
+    }
 }

@@ -165,7 +165,7 @@ object Vault {
      */
     private fun failed() {
         val n = prefs.getInt("fails", 0) + 1
-        val wait = if (n < 5) 0L else minOf(15 * 60_000L, 30_000L shl minOf(n - 5, 5))
+        val wait = lockoutMs(n)
         prefs.edit().putInt("fails", n).putLong("waitMs", wait).putLong("waitEnd", SystemClock.elapsedRealtime() + wait)
             .putLong("boot", bootTime()).commit()
     }
@@ -403,6 +403,9 @@ fun lockType(type: Vault.Lock, hasSecret: Boolean): Vault.Lock = when (type) {
     Vault.Lock.Pin, Vault.Lock.Password -> if (hasSecret) type else Vault.Lock.None
     Vault.Lock.None -> Vault.Lock.None
 }
+
+/** Wartezeit nach [fails] Fehlversuchen: ab dem 5. 30 s, dann doppelt so lang, höchstens 15 min. */
+fun lockoutMs(fails: Int): Long = if (fails < 5) 0L else minOf(15 * 60_000L, 30_000L shl minOf(fails - 5, 5))
 
 /** Einstellungen ohne Geheimnisse (in SharedPreferences). */
 data class Settings(
