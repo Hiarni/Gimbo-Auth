@@ -274,6 +274,8 @@ class MainActivity : FragmentActivity() {
         }
         val shots = Vault.settings.shots
         LaunchedEffect(shots) { secure(!shots) }
+        // Nach dem Sperren beginnt die Übersicht frisch
+        val overview = remember(unlocked) { HomeState() }
 
         /** Nach einem Import zur Übersicht, aber einen inzwischen geöffneten Editor samt Eingaben stehen lassen. */
         fun leaveUnlessEditing() { if (screen !is Screen.Edit) home() }
@@ -283,6 +285,7 @@ class MainActivity : FragmentActivity() {
             val before = Vault.entries
             val (merged, n) = Backup.merge(before, list)
             if (!Vault.update(merged)) { show(t("Gesperrt, nichts übernommen", "Locked, nothing added"), null, null); return }
+            if (n > 0) overview.endSearch() // sonst bliebe das neue Konto von der Suche verdeckt
             // Fehlende Logos neuer Konten einmal von der Website holen (nur bei „automatisch“)
             if (Vault.settings.webLogos) {
                 val fresh = merged.filter { m -> before.none { it.id == m.id } && m.icon.isEmpty() && Brands.match(m.issuer) == null }
@@ -467,6 +470,7 @@ class MainActivity : FragmentActivity() {
                                 snack = show,
                                 install = ::install,
                             ),
+                            state = overview,
                         )
                         Screen.Settings -> {
                             BackHandler { screen = Screen.Home }

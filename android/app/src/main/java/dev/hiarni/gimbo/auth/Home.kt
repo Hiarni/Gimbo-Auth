@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -151,12 +152,20 @@ fun applyOrder(current: List<Entry>, order: List<Entry>): List<Entry> {
     return sorted + current.filter { it.id !in ids }
 }
 
+/** Suche und Listenposition. Liegt außerhalb der Übersicht, damit beides nach dem Bearbeiten eines Kontos noch da ist. */
+class HomeState {
+    var searching by mutableStateOf(false)
+    var query by mutableStateOf("")
+    val grid = LazyGridState()
+    fun endSearch() { searching = false; query = "" }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Clock? = null) {
+fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Clock? = null, state: HomeState = remember { HomeState() }) {
     val c = MaterialTheme.colorScheme
-    var searching by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    val searching = state.searching
+    val query = state.query
     var menu by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var revealed by remember { mutableStateOf(setOf<String>()) }
@@ -173,13 +182,13 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
     }
     val clock = fixedClock ?: rememberClock(shown.any { !it.hotp })
     val low = isLow()
-    BackHandler(adding || searching) { if (adding) adding = false else { searching = false; query = "" } }
+    BackHandler(adding || searching) { if (adding) adding = false else state.endSearch() }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            if (searching) SearchBar(query, { query = it }) { searching = false; query = "" }
+            if (searching) SearchBar(query, { state.query = it }, state::endSearch)
             else Header(t("Codes", "Codes"), max = HOME) {
-                if (entries.isNotEmpty()) RoundAction(Ic.Search, t("Suchen", "Search")) { searching = true }
+                if (entries.isNotEmpty()) RoundAction(Ic.Search, t("Suchen", "Search")) { state.searching = true }
                 Box {
                     RoundAction(Ic.Grid, t("Ansicht", "View")) { menu = true }
                     ViewMenu(menu, s, entries.size > 1, { menu = false }, a.reorder)
@@ -208,7 +217,7 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
                     val min = if (s.layout == 2) when (s.size) { 0 -> 140.dp; 2 -> 172.dp; else -> 160.dp }
                     else when (s.size) { 0 -> 300.dp; 2 -> 400.dp; else -> 340.dp }
                     LazyVerticalGrid(
-                        GridCells.Adaptive(min), Modifier.fillMaxSize(), contentPadding = pad,
+                        GridCells.Adaptive(min), Modifier.fillMaxSize(), state = state.grid, contentPadding = pad,
                         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(if (s.layout == 1) 6.dp else 10.dp),
                     ) {
                         items(shown, key = { it.id }) { e ->
@@ -235,7 +244,8 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
 private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // Zurück aus dem Editor läuft die Suche weiter, aber ohne dass die Tastatur wieder aufspringt
+    LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
     Row(Modifier.page(HOME).padding(16.dp, if (isLow()) 10.dp else 22.dp, 16.dp, if (isLow()) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.outlineVariant, RoundedCornerShape(16.dp))
