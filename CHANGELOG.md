@@ -19,7 +19,7 @@
 - Einrichtungs-Links am Handy öffnen Gimbo Auth direkt, gespeichert wird erst nach deiner Zustimmung
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-7.svg" alt="7 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -30,6 +30,7 @@
 | <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Kompakte Liste: neben langen Codes bleibt der Name lesbar |
 | <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Große Schrift: Sekunden bleiben im Ring, zehnstellige Codes stehen in Kacheln ganz da |
 | <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | Nach dem Bearbeiten eines Kontos bleiben Suche und Listenposition erhalten |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | Ein neues Konto ist gleich zu sehen, auch wenn gerade eine andere Gruppe gewählt ist |
 | <picture><img src="https://img.shields.io/badge/Darstellung-14B8A6?style=flat-square" alt="Darstellung"></picture> | Kleine Handys und große Schrift: Text verschwindet nicht mehr hinter den Knöpfen, auch quer |
 
 </details>

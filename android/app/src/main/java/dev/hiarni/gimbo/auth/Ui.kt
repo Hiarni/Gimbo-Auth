@@ -396,7 +396,7 @@ fun Confirm(title: String, text: String, ok: String, onOk: () -> Unit, onCancel:
         shape = RoundedCornerShape(28.dp),
         containerColor = c.surface,
         title = { Text(title, fontWeight = FontWeight.SemiBold) },
-        text = { Text(text, color = c.onSurfaceVariant) },
+        text = { Text(text, color = c.onSurfaceVariant, modifier = Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onOk) { Text(ok, color = Coral, fontWeight = FontWeight.SemiBold) } },
         dismissButton = { TextButton(onCancel) { Text(t("Abbrechen", "Cancel"), color = c.onSurface) } },
     )

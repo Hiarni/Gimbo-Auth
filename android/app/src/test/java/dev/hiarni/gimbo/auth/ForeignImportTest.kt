@@ -39,6 +39,9 @@ class ForeignImportTest {
         val s = Import.source("""{"schemaVersion":4,"services":[],"groups":[1,null,"x"]}""".toByteArray())
         assertEquals("2FAS", s.app)
         assertEquals(0, s.read(none).entries.size)
+        // Beschädigt ist nicht leer: das Lesen muss scheitern, damit die App es sagt
+        for (bad in listOf("""{"header":{},"db":{"version":3}}""", """{"schemaVersion":4,"services":null}"""))
+            assertThrows(Exception::class.java) { Import.source(bad.toByteArray()).read(none) }
         // Tausende Passwort-Einträge: nach acht ist Schluss, statt stundenlang zu rechnen
         val slot = """{"type":1,"key":"00","key_params":{"nonce":"00","tag":"00"},"salt":"00","n":16384,"r":8,"p":1}"""
         val many = Import.source("""{"header":{"slots":[${List(5000) { slot }.joinToString(",")}],"params":{}},"db":"AA=="}""".toByteArray())

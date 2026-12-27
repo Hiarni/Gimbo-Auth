@@ -158,6 +158,15 @@ class HomeState {
     var query by mutableStateOf("")
     val grid = LazyGridState()
     fun endSearch() { searching = false; query = "" }
+
+    /** Stelle halten: sonst folgt die Liste dem obersten Konto, wenn es nach dem Umbenennen woanders einsortiert wird. */
+    fun stay() = grid.requestScrollToItem(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
+}
+
+/** Ob der gewählte Gruppenfilter eines der neu dazugekommenen Konten ausblendet. */
+fun hiddenByGroup(before: List<Entry>, after: List<Entry>, group: String): Boolean {
+    val old = before.mapTo(HashSet()) { it.id }
+    return group.isNotEmpty() && after.any { it.id !in old && it.group.trim() != group }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

@@ -69,6 +69,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.crypto.Cipher
+import androidx.compose.runtime.saveable.rememberSaveable
 
 private sealed interface Screen {
     data object Home : Screen
@@ -227,7 +228,9 @@ class MainActivity : FragmentActivity() {
     @Composable
     private fun App(resumedCount: Int) {
         val scope = rememberCoroutineScope()
-        var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+        // Aus der Umzugshilfe heraus geht es nach jedem Konto dorthin zurück, auch wenn Android die App hinter dem Browser beendet hat
+        var moving by rememberSaveable { mutableStateOf<MoveApp?>(null) }
+        var screen by remember { mutableStateOf<Screen>(moving?.let { Screen.Guide(it) } ?: Screen.Home) }
         var snack by remember { mutableStateOf<Snack?>(null) }
         var broken by remember { mutableStateOf(false) }
         var restore by remember { mutableStateOf<Source?>(null) }
@@ -235,8 +238,6 @@ class MainActivity : FragmentActivity() {
         var restoreBusy by remember { mutableStateOf(false) }
         var ask by remember { mutableStateOf<Found?>(null) }
         var imageTarget by remember { mutableStateOf<((String) -> Unit)?>(null) }
-        // Aus der Umzugshilfe heraus geht es nach jedem Konto dorthin zurück
-        var moving by remember { mutableStateOf<MoveApp?>(null) }
         fun home() { screen = moving?.let { Screen.Guide(it) } ?: Screen.Home }
         val show: (String, String?, (() -> Unit)?) -> Unit = { s, a, r -> snack = Snack(s, a, r) }
         snackSink = { show(it, null, null) }
@@ -285,7 +286,10 @@ class MainActivity : FragmentActivity() {
             val before = Vault.entries
             val (merged, n) = Backup.merge(before, list)
             if (!Vault.update(merged)) { show(t("Gesperrt, nichts übernommen", "Locked, nothing added"), null, null); return }
-            if (n > 0) overview.endSearch() // sonst bliebe das neue Konto von der Suche verdeckt
+            if (n > 0) { // sonst bliebe das neue Konto von Suche oder Gruppenfilter verdeckt
+                overview.endSearch()
+                if (hiddenByGroup(before, merged, Vault.settings.group)) Vault.editSettings { it.copy(group = "") }
+            }
             // Fehlende Logos neuer Konten einmal von der Website holen (nur bei „automatisch“)
             if (Vault.settings.webLogos) {
                 val fresh = merged.filter { m -> before.none { it.id == m.id } && m.icon.isEmpty() && Brands.match(m.issuer) == null }
@@ -359,17 +363,18 @@ class MainActivity : FragmentActivity() {
         val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) scope.launch {
                 val bytes = withContext(Dispatchers.IO) {
-                    runCatching { contentResolver.openInputStream(uri)!!.use { it.readNBytesCompat(5 shl 20) } }.getOrNull()
+                    runCatching { contentResolver.openInputStream(uri)!!.use { it.readNBytesCompat(20 shl 20) } }.getOrNull()
                 }
-                // Erkennen und Lesen neben der Oberfläche: Dateien dürfen einige MB haben
+                // Erkennen und Lesen neben der Oberfläche: Dateien dürfen einige MB haben, Aegis legt eigene Symbole mit hinein
                 val src = bytes?.let { withContext(Dispatchers.Default) { runCatching { Import.source(it) }.getOrNull() } }
                 when {
                     src == null -> show(t("Datei konnte nicht gelesen werden", "Couldn't read the file"), null, null)
                     src.locked -> { restoreWrong = false; restore = src }
                     else -> {
-                        val found = withContext(Dispatchers.Default) { runCatching { src.read(CharArray(0)) }.getOrDefault(Found(emptyList())) }
-                        leaveUnlessEditing()
-                        added(found)
+                        val found = withContext(Dispatchers.Default) { runCatching { src.read(CharArray(0)) }.getOrNull() }
+                        // Beschädigt ist nicht leer: sonst hielte man den Umzug für erledigt
+                        if (found == null) show(t("Datei konnte nicht gelesen werden", "Couldn't read the file"), null, null)
+                        else { leaveUnlessEditing(); added(found) }
                     }
                 }
             }
@@ -519,6 +524,7 @@ class MainActivity : FragmentActivity() {
                                 s.entry, s.fresh, groups,
                                 pickImage = { target -> imageTarget = target; launch { pickIcon.launch(arrayOf("image/*")) } },
                                 onSave = { e ->
+                                    if (!s.fresh) overview.stay()
                                     if (s.fresh) added(Found(listOf(e)))
                                     else Vault.update(Vault.entries.map {
                                         // Symbol im Editor nicht geändert: was inzwischen dazukam (Logo aus dem Netz), bleibt
