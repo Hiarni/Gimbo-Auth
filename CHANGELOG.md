@@ -12,6 +12,28 @@
 
 </div>
 
+## 1.0.0
+
+- Umzugshilfe: Schritt für Schritt von Google, Microsoft, Authy, Aegis, 2FAS, Bitwarden, Proton und Ente
+- Dateien aus Aegis und 2FAS direkt laden, auch mit Passwort und samt Gruppen
+- Einrichtungs-Links am Handy öffnen Gimbo Auth direkt, gespeichert wird erst nach deiner Zustimmung
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sperre-6366F1?style=flat-square" alt="Sperre"></picture> | Kleine Handys: PIN-Feld und Fingerabdruck-Knopf sind unten nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | Steam-Konten aus Bitwarden und Proton werden gemeldet statt verschwiegen, Namen aus Ente ohne Pluszeichen |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Kompakte Liste: neben langen Codes bleibt der Name lesbar |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Große Schrift: Sekunden bleiben im Ring, zehnstellige Codes stehen in Kacheln ganz da |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | Nach dem Bearbeiten eines Kontos bleiben Suche und Listenposition erhalten |
+| <picture><img src="https://img.shields.io/badge/Darstellung-14B8A6?style=flat-square" alt="Darstellung"></picture> | Kleine Handys und große Schrift: Text verschwindet nicht mehr hinter den Knöpfen, auch quer |
+
+</details>
+
 ## 0.1.9
 
 - Automatische Sperre, Tresor und Sicherung halten auch, wenn Android die App mittendrin beendet

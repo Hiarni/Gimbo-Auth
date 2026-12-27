@@ -12,6 +12,28 @@
 
 </div>
 
+## 1.0.0
+
+- Moving guide: step by step from Google, Microsoft, Authy, Aegis, 2FAS, Bitwarden, Proton and Ente
+- Load files from Aegis and 2FAS directly, also with a password and including groups
+- Setup links on your phone open Gimbo Auth directly, nothing is saved until you agree
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Lock-6366F1?style=flat-square" alt="Lock"></picture> | Small phones: PIN pad and fingerprint button are no longer cut off at the bottom |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | Steam accounts from Bitwarden and Proton are reported instead of hidden, names from Ente without plus signs |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Compact list: the name stays readable next to long codes |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Large text: seconds stay inside the ring, ten-digit codes are fully visible in tiles |
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | Search and list position are kept after editing an account |
+| <picture><img src="https://img.shields.io/badge/Display-14B8A6?style=flat-square" alt="Display"></picture> | Small phones and large text: text no longer disappears behind the buttons, also in landscape |
+
+</details>
+
 ## 0.1.9
 
 - Auto-lock, vault and backup hold up even if Android ends the app midway

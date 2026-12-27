@@ -17,7 +17,7 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 
 [**APK herunterladen**](../../releases/latest) · [**Alle Versionen**](../../releases) · [**Änderungen**](CHANGELOG.md)
 
-<sub>Android ab 8 · Deutsch und Englisch · 4,7 MB</sub>
+<sub>Android ab 8 · Deutsch und Englisch · 4,8 MB</sub>
 
 </div>
 

@@ -17,7 +17,7 @@ For GitHub, Google, Microsoft, your bank and anything that asks for an "authenti
 
 [**Download APK**](../../releases/latest) · [**All versions**](../../releases) · [**Changelog**](CHANGELOG.en.md)
 
-<sub>Android 8 or later · German and English · 4.7 MB</sub>
+<sub>Android 8 or later · German and English · 4.8 MB</sub>
 
 </div>
 
