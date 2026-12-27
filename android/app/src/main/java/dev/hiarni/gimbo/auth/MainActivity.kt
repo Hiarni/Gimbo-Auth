@@ -90,11 +90,13 @@ private class Snack(val text: String, val action: String?, val run: (() -> Unit)
 object Away {
     private var at = 0L
     private var open = false
+    private var grace = 0L
 
-    fun left(now: Long, unlocked: Boolean) { at = now; open = unlocked }
+    /** [grace]: Aufschub, z. B. für eine Dateiauswahl. Hier gemerkt, damit ihn auch ein neu gebautes Fenster kennt. */
+    fun left(now: Long, unlocked: Boolean, grace: Long = 0) { at = now; open = unlocked; this.grace = grace }
 
     /** Nur sperren, was beim Weggehen offen war: die Handy-PIN-Bestätigung (Android 10) kann vor onStart ankommen. */
-    fun back(now: Long, limitMs: Long): Boolean = (at > 0 && open && now - at >= limitMs).also { at = 0 }
+    fun back(now: Long, limitMs: Long): Boolean = (at > 0 && open && now - at >= maxOf(limitMs, grace)).also { at = 0 }
 }
 
 class MainActivity : FragmentActivity() {
@@ -159,8 +161,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        val limit = maxOf(Vault.settings.autoLock, if (expectReturn || editing) 300 else 0) * 1000L
-        if (Away.back(android.os.SystemClock.elapsedRealtime(), limit)) Vault.lock()
+        if (Away.back(android.os.SystemClock.elapsedRealtime(), Vault.settings.autoLock * 1000L)) Vault.lock()
         expectReturn = false
     }
 
@@ -174,7 +175,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations) return
-        Away.left(android.os.SystemClock.elapsedRealtime(), Vault.unlocked)
+        Away.left(android.os.SystemClock.elapsedRealtime(), Vault.unlocked, if (expectReturn || editing) 300_000 else 0)
         if (!expectReturn && !editing && Vault.settings.autoLock == 0) Vault.lock()
     }
 
