@@ -20,6 +20,21 @@ class OrderTest {
         assertEquals(listOf(e("b"), e("a"), e("x")), applyOrder(now, listOf(e("b"), e("a"))))
     }
 
+    @Test fun umlauteStehenBeiIhremBuchstaben() {
+        val old = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMAN)
+            assertEquals(listOf("Österreichische Post", "paypal", "Zalando"), ordered(listOf(e("Zalando"), e("Österreichische Post"), e("paypal")), 1).map { it.id })
+            assertEquals(listOf("Ärzte", "Privat"), groupsOf(listOf(e("1").copy(group = "Privat"), e("2").copy(group = " Ärzte "), e("3"))))
+        } finally { java.util.Locale.setDefault(old) }
+    }
+
+    @Test fun symbolZeigtGanzesEmoji() {
+        assertEquals("🔑", initial(" 🔑 Tresor"))
+        assertEquals("G", initial("github"))
+        assertEquals("", initial(" "))
+    }
+
     @Test fun inzwischenGeloeschtKommtNichtZurueck() {
         assertEquals(listOf(e("b")), applyOrder(listOf(e("b")), listOf(e("a"), e("b"))))
     }

@@ -286,7 +286,7 @@ class MainActivity : FragmentActivity() {
                 if (text == null) { screen = Screen.Home; show(t("Kein QR-Code im Bild gefunden", "No QR code found in the picture"), null, null) } else handleText(text)
             }
         }
-        val changelog = remember { Changelog.load(this@MainActivity) }
+        val changelog = remember(androidx.compose.ui.platform.LocalConfiguration.current) { Changelog.load(this@MainActivity) }
         val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val target = imageTarget
             if (uri != null && target != null) scope.launch {
@@ -455,7 +455,7 @@ class MainActivity : FragmentActivity() {
                         }
                         is Screen.Edit -> {
                             BackHandler { screen = Screen.Home }
-                            val groups = Vault.entries.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
+                            val groups = groupsOf(Vault.entries)
                             key(s) { EditScreen(
                                 s.entry, s.fresh, groups,
                                 pickImage = { target -> imageTarget = target; launch { pickIcon.launch(arrayOf("image/*")) } },

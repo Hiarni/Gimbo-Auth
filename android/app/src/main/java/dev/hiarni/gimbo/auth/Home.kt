@@ -81,6 +81,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import java.text.Collator
 
 /** [sec] baut die Karten einmal je Sekunde neu, [ms] malt nur die Ringe. */
 @Stable
@@ -130,12 +131,15 @@ private val HOME = 1200.dp
 
 fun ordered(list: List<Entry>, sort: Int): List<Entry> {
     val sorted = when (sort) {
-        1 -> list.sortedBy { it.title.lowercase() + "\u0000" + it.name.lowercase() }
+        1 -> Collator.getInstance().let { c -> list.sortedWith(compareBy<Entry, String>(c) { it.title }.thenBy(c) { it.name }) } // Ö bei O, nicht hinter Z
         2 -> list.sortedWith(compareByDescending<Entry> { it.uses }.thenByDescending { it.lastUsed })
         else -> list
     }
     return sorted.filter { it.pinned } + sorted.filter { !it.pinned }
 }
+
+/** Vorhandene Gruppen, nach Alphabet. */
+fun groupsOf(list: List<Entry>): List<String> = list.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct().sortedWith(Collator.getInstance())
 
 /** Reihenfolge aus „Anordnen“ auf den aktuellen Stand legen: was inzwischen dazukam oder sich änderte, bleibt. */
 fun applyOrder(current: List<Entry>, order: List<Entry>): List<Entry> {
@@ -154,10 +158,12 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
     var menu by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var revealed by remember { mutableStateOf(setOf<String>()) }
-    val groups = remember(entries) { entries.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() } }
+    val groups = remember(entries) { groupsOf(entries) }
     val group = s.group.takeIf { it in groups } ?: ""
+    // „Häufig genutzt“: Kopieren zählt mit, aber die Karte springt nicht unter dem Finger weg. Neu sortiert beim nächsten Öffnen
+    val order = remember(s.sort, entries.map { it.id to it.pinned }) { ordered(entries, s.sort) }
     val shown = remember(entries, s.sort, group, query) {
-        ordered(entries, s.sort).filter { e ->
+        (if (s.sort == 2) applyOrder(entries, order) else ordered(entries, s.sort)).filter { e ->
             // Die Suche gilt für alle Gruppen
             (group.isEmpty() || query.isNotBlank() || e.group.trim() == group) &&
                 (query.isBlank() || listOf(e.issuer, e.name, e.group).any { it.contains(query.trim(), ignoreCase = true) })

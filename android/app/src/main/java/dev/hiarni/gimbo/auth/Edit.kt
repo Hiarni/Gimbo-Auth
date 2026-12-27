@@ -88,6 +88,9 @@ fun Field(
 }
 
 /** Emoji mit Hautfarbe oder Flaggen zählen als ein Zeichen. */
+/** Erstes Zeichen für das Symbol, auch ein ganzes Emoji. */
+fun initial(title: String) = graphemes(title.trim(), 1).uppercase()
+
 fun graphemes(s: String, n: Int): String {
     val bi = BreakIterator.getCharacterInstance().apply { setText(s) }
     var end = 0
@@ -198,7 +201,7 @@ fun EditScreen(
                 }
                 Labeled(t("Buchstabe", "Letter")) {
                     IconChoice(icon == "l:", t("Buchstabe", "Letter"), { icon = "l:"; text = "" }) {
-                        Text(draft.title.take(1).uppercase().ifBlank { "A" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text(initial(draft.title).ifBlank { "A" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     }
                 }
                 val chosen = rememberLogo(if (icon.startsWith("b:")) icon.substring(2) else null)

@@ -507,7 +507,7 @@ fun Avatar(e: Entry, size: Dp) {
             brand != null -> Unit // Logo lädt gerade: nur die Markenfarbe, kein Buchstabe, der gleich wieder verschwindet
             glyph != null -> Icon(glyph, null, tint = fg, modifier = Modifier.size(size * 0.5f))
             else -> Text(
-                if (e.icon.startsWith("t:")) e.icon.substring(2) else e.title.trim().take(1).uppercase(),
+                if (e.icon.startsWith("t:")) e.icon.substring(2) else initial(e.title),
                 color = fg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp, maxLines = 1,
             )
         }

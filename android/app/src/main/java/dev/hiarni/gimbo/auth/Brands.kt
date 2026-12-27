@@ -51,6 +51,9 @@ object Brands {
 
     private val skip = setOf("www", "accounts", "account", "login", "auth", "id", "sso", "my", "app", "secure", "signin")
 
+    /** Alltagswörter, die auch Marken sind: nur als ganzer Name, nicht als Teil („Signal Iduna“, „First Direct“). */
+    private val plain = setOf("signal", "first", "black", "express", "max", "make", "now", "here", "red", "local", "org", "net")
+
     /** Erst der ganze Name, dann einzelne Wörter und Adressteile; Wörter erst ab 3 Zeichen, damit kurze Namen nicht falsch treffen. */
     fun match(issuer: String): Brand? {
         if (issuer.isBlank()) return null
@@ -60,7 +63,7 @@ object Brands {
             val parts = if ('.' in word) word.split('.').dropLast(1).filter { it.lowercase(Locale.ROOT) !in skip } else listOf(word)
             for (p in parts) {
                 val k = norm(p)
-                if (k.length >= 3) byKey[k]?.let { return it }
+                if (k.length >= 3 && ('.' in word || k !in plain)) byKey[k]?.let { return it }
             }
         }
         return null

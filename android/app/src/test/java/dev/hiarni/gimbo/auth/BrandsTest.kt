@@ -22,6 +22,10 @@ class BrandsTest {
         assertEquals("protonmail", Brands.match("Proton Mail")?.slug)
         assertNull(Brands.match(""))
         assertNull(Brands.match("Meine Bank"))
+        // Alltagswörter treffen nur als ganzer Name
+        for (n in listOf("Signal Iduna", "First Direct", "Adobe Express")) assertNull(n, Brands.match(n))
+        assertEquals("signal", Brands.match("Signal")?.slug)
+        assertEquals("signal", Brands.match("www.signal.org")?.slug)
     }
 
     @Test fun searchAndPaths() {
