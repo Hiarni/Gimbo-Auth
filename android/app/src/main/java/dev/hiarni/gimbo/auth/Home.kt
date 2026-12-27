@@ -79,6 +79,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 /** [sec] baut die Karten einmal je Sekunde neu, [ms] malt nur die Ringe. */
 @Stable
@@ -181,8 +183,8 @@ fun HomeScreen(entries: List<Entry>, s: Settings, a: HomeActions, fixedClock: Cl
             if (!searching) Box(Modifier.page(HOME)) { UpdateCard(Updater.state, a.install) }
             if (groups.isNotEmpty() && !searching) {
                 LazyRow(Modifier.page(HOME), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item { Pill(t("Alle", "All"), group.isEmpty()) { Vault.editSettings { it.copy(group = "") } } }
-                    items(groups) { g -> Pill(g, g == group) { Vault.editSettings { it.copy(group = g) } } }
+                    item { Pill(t("Alle", "All"), group.isEmpty(), choice = true) { Vault.editSettings { it.copy(group = "") } } }
+                    items(groups) { g -> Pill(g, g == group, choice = true) { Vault.editSettings { it.copy(group = g) } } }
                 }
             }
             when {
@@ -256,7 +258,7 @@ private fun ViewMenu(open: Boolean, s: Settings, canReorder: Boolean, onClose: (
             text = { Text(text, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal) },
             leadingIcon = { Icon(icon, null, tint = if (on) MaterialTheme.colorScheme.primary else c.onSurfaceVariant, modifier = Modifier.size(20.dp)) },
             trailingIcon = { if (on) Icon(Ic.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
-            onClick = click,
+            onClick = click, modifier = Modifier.semantics { selected = on },
         )
         Text(t("Ansicht", "View").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = c.onSurfaceVariant, modifier = Modifier.padding(16.dp, 6.dp))
         listOf(t("Liste", "List") to Ic.List, t("Kompakt", "Compact") to Ic.Drag, t("Kacheln", "Tiles") to Ic.Grid).forEachIndexed { i, (n, ic) ->
@@ -269,7 +271,7 @@ private fun ViewMenu(open: Boolean, s: Settings, canReorder: Boolean, onClose: (
                 text = { Text(n, fontWeight = if (s.size == i) FontWeight.SemiBold else FontWeight.Normal) },
                 leadingIcon = { Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { Text("A", fontSize = d.value.sp, fontWeight = FontWeight.SemiBold, color = if (s.size == i) c.primary else c.onSurfaceVariant) } },
                 trailingIcon = { if (s.size == i) Icon(Ic.Check, null, tint = c.primary, modifier = Modifier.size(18.dp)) },
-                onClick = { Vault.editSettings { it.copy(size = i) }; onClose() },
+                onClick = { Vault.editSettings { it.copy(size = i) }; onClose() }, modifier = Modifier.semantics { selected = s.size == i },
             )
         }
         HorizontalDivider(color = c.outlineVariant)
@@ -365,7 +367,7 @@ fun EntryCard(e: Entry, s: Settings, clock: Clock, revealed: Boolean, a: HomeAct
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(if (compact) 18.dp else 24.dp)).background(c.surface)
                 .border(1.dp, if (e.pinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else c.outlineVariant, RoundedCornerShape(if (compact) 18.dp else 24.dp))
-                .combinedClickable(onClickLabel = t("Code kopieren", "Copy code"), onLongClick = { menu = true }, onClick = tap)
+                .combinedClickable(onClickLabel = if (revealed) t("Code kopieren", "Copy code") else t("Code zeigen", "Show code"), onLongClick = { menu = true }, onClick = tap)
                 .padding((if (compact) 12 else 16).dp * k),
         ) {
             // Gleich breite Ziffern (tnum), damit der Code beim Wechsel nicht springt

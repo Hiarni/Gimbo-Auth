@@ -61,6 +61,10 @@ import java.text.BreakIterator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun Field(
@@ -173,7 +177,7 @@ fun EditScreen(
             )
             Field(group, { group = it }, t("Gruppe (optional, z. B. Arbeit)", "Group (optional, e.g. Work)"), keyboard = KeyboardOptions(KeyboardCapitalization.Sentences))
             if (groups.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                groups.forEach { g -> Pill(g, g == group.trim()) { group = if (g == group.trim()) "" else g } }
+                groups.forEach { g -> Pill(g, g == group.trim(), choice = true) { group = if (g == group.trim()) "" else g } }
             }
 
             Label(t("Farbe", "Color"))
@@ -276,7 +280,7 @@ private fun IconChoice(on: Boolean, label: String, onClick: () -> Unit, content:
     val c = MaterialTheme.colorScheme
     Box(
         Modifier.size(44.dp).clip(CircleShape).background(if (on) c.primary else c.onSurfaceVariant.copy(alpha = 0.55f))
-            .clickable(onClickLabel = label, onClick = onClick),
+            .selectable(on, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { content() }
 }

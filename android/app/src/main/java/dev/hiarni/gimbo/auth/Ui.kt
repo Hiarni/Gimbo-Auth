@@ -90,6 +90,11 @@ import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 // Bedienelemente in gedämpfter Akzentfarbe; der Verlauf Indigo -> Lila -> Rosé nur für Wortmarke und Logo-Kreis.
 
@@ -329,12 +334,13 @@ fun AuthButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
 }
 
 @Composable
-fun Pill(text: String, on: Boolean = false, onClick: () -> Unit) {
+fun Pill(text: String, on: Boolean = false, choice: Boolean = false, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Text(
         text, fontSize = 13.sp, color = if (on) c.primary else c.onSurface, maxLines = 1, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) c.primaryContainer else c.outlineVariant)
-            .clickable(onClick = onClick).padding(12.dp, 7.dp),
+            // Auswahl: Bedienungshilfen sagen „ausgewählt“ an, die Farbe allein hört niemand
+            .then(if (choice) Modifier.selectable(on, role = Role.RadioButton, onClick = onClick) else Modifier.clickable(onClick = onClick)).padding(12.dp, 7.dp),
     )
 }
 
@@ -367,12 +373,12 @@ fun RoundAction(icon: ImageVector, label: String, primary: Boolean = false, onCl
 }
 
 @Composable
-fun AuthSwitch(on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun AuthSwitch(label: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val c = MaterialTheme.colorScheme
     Box(
         Modifier.size(48.dp, 28.dp).clip(RoundedCornerShape(99.dp))
             .then(if (on) Modifier.background(c.primary) else Modifier.border(1.5.dp, c.onSurfaceVariant, RoundedCornerShape(99.dp)))
-            .clickable(enabled = enabled) { onChange(!on) }.padding(horizontal = if (on) 4.dp else 6.dp),
+            .toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange).semantics { contentDescription = label }.padding(horizontal = if (on) 4.dp else 6.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) { Box(Modifier.size(if (on) 20.dp else 14.dp).clip(CircleShape).background(if (on) c.onPrimary else c.onSurfaceVariant)) }
 }
@@ -462,7 +468,7 @@ fun SettingRow(
 @Composable
 fun Choice(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEachIndexed { i, s -> Pill(s, i == selected) { onSelect(i) } }
+        options.forEachIndexed { i, s -> Pill(s, i == selected, choice = true) { onSelect(i) } }
     }
 }
 

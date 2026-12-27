@@ -88,7 +88,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                     Ic.Key, t("Fingerabdruck oder Gesicht", "Fingerprint or face"),
                     if (a.bio.phone) t("Entsperren wie dein Handy: Finger, Gesicht oder Handy-PIN", "Unlock like your phone: finger, face or phone PIN")
                     else t("Am Handy ist keine Displaysperre eingerichtet", "No screen lock is set up on this phone"),
-                ) { AuthSwitch(false, enabled = a.bio.phone) { on -> if (on) a.setLock(Vault.Lock.Device) } }
+                ) { AuthSwitch(t("Fingerabdruck oder Gesicht", "Fingerprint or face"), false, enabled = a.bio.phone) { on -> if (on) a.setLock(Vault.Lock.Device) } }
                 Vault.Lock.Pin, Vault.Lock.Password -> SettingRow(
                     Ic.Key, t("Fingerabdruck", "Fingerprint"),
                     if (a.bio.available) {
@@ -96,7 +96,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                         else t("Entsperren mit dem Finger (oder sicherem Gesicht), das Passwort bleibt als Ersatz", "Unlock with your finger (or secure face), the password stays as a fallback")
                     }
                     else t("Kein sicherer Fingerabdruck eingerichtet. Für die Gesichtserkennung die Handy-Sperre wählen.", "No secure fingerprint set up. For face unlock choose the phone lock."),
-                ) { AuthSwitch(Vault.bio, enabled = a.bio.available) { on -> if (on) a.bio.enroll { } else Vault.bioOff() } }
+                ) { AuthSwitch(t("Fingerabdruck", "Fingerprint"), Vault.bio, enabled = a.bio.available) { on -> if (on) a.bio.enroll { } else Vault.bioOff() } }
                 Vault.Lock.Device -> Unit
             }
             if (Vault.lock != Vault.Lock.None) {
@@ -106,7 +106,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 })
             }
             SettingRow(Ic.Camera, t("Bildschirmfotos erlauben", "Allow screenshots"), t("Aus: keine Bildschirmfotos, und die App-Übersicht zeigt keine Codes", "Off: no screenshots, and the recent apps view shows no codes")) {
-                AuthSwitch(s.shots) { on -> Vault.editSettings { it.copy(shots = on) } }
+                AuthSwitch(t("Bildschirmfotos erlauben", "Allow screenshots"), s.shots) { on -> Vault.editSettings { it.copy(shots = on) } }
             }
 
             GroupTitle(t("Darstellung", "Appearance"))
@@ -114,19 +114,19 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 Choice(listOf(t("System", "System"), t("Hell", "Light"), t("Dunkel", "Dark")), s.theme) { n -> Vault.editSettings { it.copy(theme = n) } }
             })
             SettingRow(Ic.Eye, t("Codes verbergen", "Hide codes"), t("Erst nach einem Tipp zeigen, ein zweiter kopiert", "Show only after a tap, a second one copies")) {
-                AuthSwitch(s.hide) { on -> Vault.editSettings { it.copy(hide = on) } }
+                AuthSwitch(t("Codes verbergen", "Hide codes"), s.hide) { on -> Vault.editSettings { it.copy(hide = on) } }
             }
             SettingRow(Ic.Refresh, t("Nächsten Code zeigen", "Show next code"), t("In den letzten 5 Sekunden steht der folgende Code schon darunter", "In the last 5 seconds the following code already shows below")) {
-                AuthSwitch(s.next) { on -> Vault.editSettings { it.copy(next = on) } }
+                AuthSwitch(t("Nächsten Code zeigen", "Show next code"), s.next) { on -> Vault.editSettings { it.copy(next = on) } }
             }
             SettingRow(Ic.Mail, t("Kontoname zeigen", "Show account name"), t("Unter dem Anbieter, z. B. die E-Mail-Adresse", "Below the service, e.g. the email address")) {
-                AuthSwitch(s.showName) { on -> Vault.editSettings { it.copy(showName = on) } }
+                AuthSwitch(t("Kontoname zeigen", "Show account name"), s.showName) { on -> Vault.editSettings { it.copy(showName = on) } }
             }
             SettingRow(
                 Ic.Globe, t("Fehlende Logos aus dem Netz", "Missing logos from the web"),
                 t("Für neue Konten ohne eingebautes Logo das Symbol einmal von der Website des Dienstes laden. Nur diese erfährt davon.",
                     "For new accounts without a built-in logo, load the icon once from the service's website. Only that site learns about it."),
-            ) { AuthSwitch(s.webLogos) { on -> Vault.editSettings { it.copy(webLogos = on) } } }
+            ) { AuthSwitch(t("Fehlende Logos aus dem Netz", "Missing logos from the web"), s.webLogos) { on -> Vault.editSettings { it.copy(webLogos = on) } } }
 
             GroupTitle(t("Sicherung", "Backup"))
             SettingRow(
@@ -151,7 +151,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
                 warn = s.backupError,
                 action = if (s.backupUri.isNotBlank()) t("Ziel", "Target") else null, onClick = { if (Vault.hasBackupKey) a.chooseAutoBackup() else askPassword = true },
             ) {
-                AuthSwitch(s.backupUri.isNotBlank()) { on ->
+                AuthSwitch(t("Automatisch sichern", "Back up automatically"), s.backupUri.isNotBlank()) { on ->
                     if (!on) askAutoOff = true else if (Vault.hasBackupKey) a.chooseAutoBackup() else askPassword = true
                 }
             }
@@ -187,7 +187,7 @@ fun SettingsScreen(a: SettingsActions, onBack: () -> Unit) {
             SettingRow(
                 Ic.Refresh, t("Automatisch nach Updates suchen", "Check for updates automatically"),
                 t("Beim Öffnen, höchstens alle 3 Stunden. Fragt nur GitHub, kein Hintergrund.", "When opening, at most every 3 hours. Only asks GitHub, nothing in the background."),
-            ) { AuthSwitch(s.updates) { on -> Vault.editSettings { it.copy(updates = on) } } }
+            ) { AuthSwitch(t("Automatisch nach Updates suchen", "Check for updates automatically"), s.updates) { on -> Vault.editSettings { it.copy(updates = on) } } }
             // Was das Update bringt (aus den Release-Notizen), darunter der eingebaute Changelog
             info?.notes?.takeIf { it.isNotEmpty() }?.let { notes ->
                 Card(Modifier.padding(horizontal = 16.dp)) {
