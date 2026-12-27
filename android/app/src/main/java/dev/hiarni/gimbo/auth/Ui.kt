@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -95,6 +96,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.TextAutoSize
 
 // Bedienelemente in gedämpfter Akzentfarbe; der Verlauf Indigo -> Lila -> Rosé nur für Wortmarke und Logo-Kreis.
 
@@ -192,16 +194,16 @@ val SafeBars: WindowInsets @Composable get() = WindowInsets.systemBars.union(Win
 @Composable
 fun isLow() = windowDp().height < 480.dp
 
-/** Breit wie im Kalender: ab 840 dp oder quer ab 600 dp. */
+/** Kleine Handys und schmale Falt-Handys: Tastenfeld in voller Größe passt nicht unter den Text. */
 @Composable
-fun isWide(): Boolean = windowDp().let { it.width >= 840.dp || (it.width >= 600.dp && it.width > it.height) }
+fun isSmall() = windowDp().let { it.height < 700.dp || it.width < 320.dp }
 
 @Composable
 private fun windowDp(): DpSize = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { DpSize(it.width.toDp(), it.height.toDp()) } }
 
-/** Zweispaltig statt untereinander: breit und zu niedrig für alles in einer Spalte. */
+/** Zweispaltig statt untereinander: zu niedrig für alles in einer Spalte, auch bei kleinen Handys quer. */
 @Composable
-fun isSide() = isWide() && isLow()
+fun isSide() = isLow() && windowDp().width >= 480.dp
 
 fun fmtWhen(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ms))
 
@@ -329,7 +331,7 @@ fun AuthButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
             .clickable(enabled = enabled, onClick = onClick).padding(15.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (primary && enabled) c.onPrimary else c.onSurfaceVariant, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(text, color = if (primary && enabled) c.onPrimary else c.onSurfaceVariant, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -353,7 +355,10 @@ fun Header(title: String, onBack: (() -> Unit)? = null, max: Dp = PAGE, actions:
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text("GIMBO AUTH", style = TextStyle(brush = AuthGradient, fontSize = 11.sp, letterSpacing = 2.6.sp, fontWeight = FontWeight.Bold))
+            Text(
+                "GIMBO AUTH", style = TextStyle(brush = AuthGradient, fontSize = 11.sp, letterSpacing = 2.6.sp, fontWeight = FontWeight.Bold),
+                maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(7.sp, 11.sp, 0.5.sp),
+            )
             Spacer(Modifier.height(2.dp))
             Text(title, fontSize = if (low) 25.sp else 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -403,11 +408,19 @@ fun Centered(content: @Composable () -> Unit, buttons: @Composable () -> Unit) {
     if (isSide()) Row(Modifier.fillMaxSize().page(1000.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         CenteredScroll(Modifier.weight(1f)) { content() }
         Spacer(Modifier.width(32.dp))
-        Column(Modifier.weight(0.8f), verticalArrangement = Arrangement.spacedBy(4.dp)) { buttons() }
-    } else Column(Modifier.fillMaxSize().page(SHEET)) {
-        CenteredScroll(Modifier.weight(1f).padding(horizontal = 28.dp)) { content() }
+        CenteredScroll(Modifier.weight(0.8f)) { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { buttons() } }
+    } else FillScroll(Modifier.fillMaxSize().page(SHEET)) {
+        Spacer(Modifier.weight(1f))
+        Column(Modifier.padding(28.dp, 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { content() }
+        Spacer(Modifier.weight(1f))
         Column(Modifier.padding(20.dp, 0.dp, 20.dp, 26.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { buttons() }
     }
+}
+
+/** Füllt die Höhe (weight wirkt), blättert aber als Ganzes, wenn der Platz nicht reicht: nichts verschwindet hinter den Knöpfen. */
+@Composable
+fun FillScroll(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = BoxWithConstraints(modifier) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), horizontalAlignment = Alignment.CenterHorizontally, content = content)
 }
 
 /** Mittig, blättert aber, wenn der Platz nicht reicht. */
@@ -518,6 +531,8 @@ fun Avatar(e: Entry, size: Dp) {
 @Composable
 fun TimerRing(period: Int, now: () -> Long, size: Dp = 26.dp, seconds: Int? = null) {
     val c = MaterialTheme.colorScheme
+    // Wächst mit dem Ring, nicht mit der Schriftgröße des Handys: sonst ragt die Zahl hinaus
+    val digits = with(LocalDensity.current) { (size * 0.36f).toSp() }
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val left = Otp.remaining(now(), period)
@@ -530,7 +545,7 @@ fun TimerRing(period: Int, now: () -> Long, size: Dp = 26.dp, seconds: Int? = nu
                 style = Stroke(w, cap = StrokeCap.Round),
             )
         }
-        if (seconds != null) Text("$seconds", fontSize = (size.value * 0.36f).sp, color = c.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+        if (seconds != null) Text("$seconds", fontSize = digits, lineHeight = digits, color = c.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
     }
 }
 

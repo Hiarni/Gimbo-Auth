@@ -83,6 +83,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import java.text.Collator
+import androidx.compose.ui.layout.layout
 
 /** [sec] baut die Karten einmal je Sekunde neu, [ms] malt nur die Ringe. */
 @Stable
@@ -352,8 +353,8 @@ fun AddSheet(onDismiss: () -> Unit, onPick: (AddWay) -> Unit) {
 
 /** Immer der ganze Code: wird es zu eng (8 Stellen, große Schrift), schrumpft er, statt nach der ersten Gruppe abzubrechen. */
 @Composable
-private fun CodeText(code: String, style: TextStyle) =
-    Text(code, style = style, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, style.fontSize, 0.5.sp))
+private fun CodeText(code: String, style: TextStyle, modifier: Modifier = Modifier) =
+    Text(code, modifier, style = style, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize, 0.5.sp))
 
 private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
@@ -410,9 +411,13 @@ fun EntryCard(e: Entry, s: Settings, clock: Clock, revealed: Boolean, a: HomeAct
                     }
                 }
                 if (compact) {
-                    Text(shown, style = codeStyle, maxLines = 1, softWrap = false)
-                    Spacer(Modifier.width(10.dp))
+                    // Höchstens die Hälfte, sonst bliebe bei kleinem Handy oder großer Schrift vom Namen nur „…“
+                    CodeText(shown, codeStyle, Modifier.padding(start = 8.dp).layout { m, cs ->
+                        val p = m.measure(cs.copy(minWidth = 0, maxWidth = cs.maxWidth / 2))
+                        layout(p.width, p.height) { p.place(0, 0) }
+                    })
                 }
+                Spacer(Modifier.width(10.dp))
                 Indicator(e, clock, left, a, k)
             }
         }

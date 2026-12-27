@@ -61,8 +61,8 @@ class Bio(
 @Composable
 fun PinPad(pin: String, onPin: (String) -> Unit, onOk: () -> Unit, okEnabled: Boolean, max: Int = 12) {
     val c = MaterialTheme.colorScheme
-    // Handy quer: vier Reihen à 72 dp passen nicht in die Höhe
-    val low = isLow()
+    // Handy quer oder klein: vier Reihen à 72 dp passen nicht in die Höhe
+    val low = isSmall()
     val key = if (low) 54.dp else 72.dp
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -166,7 +166,8 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Ic.Key, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Text("  " + t("Mit Fingerabdruck entsperren", "Unlock with fingerprint"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Spacer(Modifier.width(8.dp))
+            Text(t("Mit Fingerabdruck entsperren", "Unlock with fingerprint"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
     }
     // Handy quer: Tastenfeld rechts neben den Text, untereinander wäre es unten abgeschnitten
@@ -177,7 +178,7 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
             bioLink()
         }
         CenteredScroll(Modifier.weight(1f)) { input() }
-    } else Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    } else FillScroll(Modifier.fillMaxSize().imePadding()) {
         Spacer(Modifier.weight(0.6f))
         info()
         Spacer(Modifier.height(26.dp))
@@ -241,8 +242,8 @@ fun SetSecretScreen(type: Vault.Lock, onDone: (CharArray) -> Unit, onBack: () ->
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(8.dp))
-            hint()
-            Spacer(Modifier.height(30.dp))
+            Column(Modifier.widthIn(max = SHEET), horizontalAlignment = Alignment.CenterHorizontally) { hint() }
+            Spacer(Modifier.height(if (isSmall()) 14.dp else 30.dp))
             input()
         }
     }
@@ -252,7 +253,8 @@ fun SetSecretScreen(type: Vault.Lock, onDone: (CharArray) -> Unit, onBack: () ->
 @Composable
 fun WelcomeScreen(phone: Boolean = true, onChoose: (Vault.Lock) -> Unit) = Centered({
     val c = MaterialTheme.colorScheme
-    Orb(Ic.Shield, 64.dp)
+    // Klein: lieber gleich den ersten Knopf zeigen als das Zeichen
+    if (!isSmall()) Orb(Ic.Shield, 64.dp)
     BigText(t("Willkommen bei Gimbo Auth", "Welcome to Gimbo Auth"), t("Deine Zwei-Faktor-Codes, verschlüsselt auf diesem Handy.", "Your two-factor codes, encrypted on this phone."))
     Spacer(Modifier.height(18.dp))
     Card {
@@ -263,7 +265,8 @@ fun WelcomeScreen(phone: Boolean = true, onChoose: (Vault.Lock) -> Unit) = Cente
                 Ic.Backup to t("Sicherung als verschlüsselte Datei, lokal oder in deine Cloud", "Backup as an encrypted file, local or to your cloud"),
             )) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(ic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Text("   $s", fontSize = 13.sp, color = c.onSurface)
+                Spacer(Modifier.width(12.dp))
+                Text(s, fontSize = 13.sp, color = c.onSurface)
             }
         }
     }
