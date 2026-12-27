@@ -12,6 +12,37 @@
 
 </div>
 
+## 0.1.9
+
+- Automatische Sperre, Tresor und Sicherung halten auch, wenn Android die App mittendrin beendet
+- Umzug von Google Authenticator: Hinweis, wenn noch weitere QR-Codes fehlen
+- Mit TalkBack und großer Schrift gut bedienbar
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-15.svg" alt="15 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sperre-6366F1?style=flat-square" alt="Sperre"></picture> | Greift auch, wenn Android das Fenster neu aufbaut, die Uhr verstellt wird oder man gleich nach der PIN weggeht |
+| <picture><img src="https://img.shields.io/badge/Sperre-6366F1?style=flat-square" alt="Sperre"></picture> | Der Aufschub bei einer Dateiauswahl gilt auch, wenn Android das Fenster inzwischen abgeräumt hat |
+| <picture><img src="https://img.shields.io/badge/Tresor-F59E0B?style=flat-square" alt="Tresor"></picture> | Abgebrochenes Speichern oder ein defekter Geräteschlüssel kostet keine Konten mehr, „Neu beginnen“ hebt jeden alten Tresor auf |
+| <picture><img src="https://img.shields.io/badge/Sicherung-3B82F6?style=flat-square" alt="Sicherung"></picture> | Die automatische Sicherung holt nach, was beim Schließen der App oder beim Wechsel des Ziels nicht fertig wurde |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | Google-Export mit mehreren QR-Codes: die App sagt, der wievielte es war und dass weitere fehlen |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | Nicht unterstützte Konten werden gemeldet statt verschwiegen, Listen aus JSON und CSV richtig gelesen |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | QR-Codes in sehr langen Bildschirmfotos werden erkannt, und ein Import schließt keinen offenen Editor mehr |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Lange Codes stehen immer ganz da, auch auf großen Kacheln und bei großer Schrift |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Sie laufen im geteilten Bildschirm weiter und stimmen sofort nach der Rückkehr |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | TalkBack nennt Schalter mit Namen und Zustand und sagt an, was ausgewählt ist |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | „Anordnen“: die Liste springt beim Ziehen an den Anfang nicht mehr weg |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | „Rückgängig“ wartet, bis die App entsperrt ist, und Fehler unter „Erweitert“ werden gezeigt |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | A bis Z sortiert Umlaute richtig, „Häufig genutzt“ springt nicht mehr unter dem Finger weg |
+| <picture><img src="https://img.shields.io/badge/Bedienung-8B5CF6?style=flat-square" alt="Bedienung"></picture> | Keine fremden Logos bei Alltagswörtern im Namen, ganze Emojis als Symbol, Hinweise in den Einstellungen ungekürzt |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | Nach einem fehlgeschlagenen Update sucht die App neu, statt dieselbe Datei noch einmal zu laden |
+
+</details>
+
 ## 0.1.8
 
 - Anordnen ist jetzt sicher, auch wenn sich währenddessen etwas ändert

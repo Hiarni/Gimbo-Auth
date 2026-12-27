@@ -12,6 +12,37 @@
 
 </div>
 
+## 0.1.9
+
+- Auto-lock, vault and backup hold up even if Android ends the app midway
+- Moving from Google Authenticator: a hint when more QR codes are still missing
+- Works well with TalkBack and large text
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-15.svg" alt="15 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Lock-6366F1?style=flat-square" alt="Lock"></picture> | Also works if Android rebuilds the window, the clock is changed or you leave right after entering the PIN |
+| <picture><img src="https://img.shields.io/badge/Lock-6366F1?style=flat-square" alt="Lock"></picture> | The delay while choosing a file also holds if Android removed the window meanwhile |
+| <picture><img src="https://img.shields.io/badge/Vault-F59E0B?style=flat-square" alt="Vault"></picture> | An interrupted save or a broken device key no longer costs you accounts, “Start over” keeps every old vault |
+| <picture><img src="https://img.shields.io/badge/Backup-3B82F6?style=flat-square" alt="Backup"></picture> | Automatic backup catches up on what wasn't finished when the app closed or the target changed |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | Google export with several QR codes: the app tells you which one it was and that more are missing |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | Unsupported accounts are reported instead of hidden, lists from JSON and CSV are read correctly |
+| <picture><img src="https://img.shields.io/badge/Import-10B981?style=flat-square" alt="Import"></picture> | QR codes in very long screenshots are recognized, and an import no longer closes an open editor |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | Long codes are always shown in full, even on large tiles and with large text |
+| <picture><img src="https://img.shields.io/badge/Codes-EC4899?style=flat-square" alt="Codes"></picture> | They keep running in split screen and are correct right after returning |
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | TalkBack announces switches with name and state, and what is selected |
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | “Arrange”: the list no longer jumps away when dragging to the top |
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | “Undo” waits until the app is unlocked, and errors under “Advanced” are shown |
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | A to Z sorts umlauts correctly, “Most used” no longer jumps under your finger |
+| <picture><img src="https://img.shields.io/badge/Controls-8B5CF6?style=flat-square" alt="Controls"></picture> | No wrong logos for everyday words in names, whole emojis as icons, hints in the settings no longer cut off |
+| <picture><img src="https://img.shields.io/badge/Updates-0EA5E9?style=flat-square" alt="Updates"></picture> | After a failed update the app checks again instead of loading the same file once more |
+
+</details>
+
 ## 0.1.8
 
 - Arranging is now safe even if something changes meanwhile
