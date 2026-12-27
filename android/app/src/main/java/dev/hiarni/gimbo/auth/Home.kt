@@ -87,7 +87,7 @@ class Clock(start: Long = System.currentTimeMillis()) {
     var sec by mutableLongStateOf(start / 1000)
 }
 
-/** Nur im Vordergrund und nur mit Zeit-Codes. Bei abgeschalteten Animationen (Bedienungshilfen, Akkusparen) einmal je Sekunde. */
+/** Nur solange die App zu sehen ist (auch im geteilten Bildschirm ohne Fokus) und nur mit Zeit-Codes. Bei abgeschalteten Animationen (Bedienungshilfen, Akkusparen) einmal je Sekunde. */
 @Composable
 fun rememberClock(active: Boolean): Clock {
     val clock = remember { Clock() }
@@ -95,14 +95,15 @@ fun rememberClock(active: Boolean): Clock {
     val ctx = LocalContext.current
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
-        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             val smooth = Global.getFloat(ctx.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
             while (true) {
-                // 10 Bilder je Sekunde reichen für einen Ring, der sich in 30 s einmal dreht (unter 1 Pixel je Schritt)
-                if (smooth) delay(100) else delay(1000 - System.currentTimeMillis() % 1000)
+                // Erst stellen, dann warten: nach der Rückkehr steht sonst kurz ein abgelaufener Code da
                 val n = System.currentTimeMillis()
                 clock.ms = n
                 if (n / 1000 != clock.sec) clock.sec = n / 1000
+                // 10 Bilder je Sekunde reichen für einen Ring, der sich in 30 s einmal dreht (unter 1 Pixel je Schritt)
+                if (smooth) delay(100) else delay(1000 - System.currentTimeMillis() % 1000)
             }
         }
     }
