@@ -503,6 +503,8 @@ fun ReorderScreen(entries: List<Entry>, onDone: (List<Entry>) -> Unit, onBack: (
                                     val target = info.firstOrNull { it.key != e.id && mid.toInt() in it.offset until it.offset + it.size }
                                     if (target != null) {
                                         val from = list.indexOfFirst { it.id == e.id }
+                                        // Die Liste hält sonst ihr oberstes Element fest und blättert beim Tausch mit ihm weg
+                                        if (minOf(cur.index, target.index) == state.firstVisibleItemIndex) state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
                                         list = list.toMutableList().apply { add(target.index, removeAt(from)) }
                                         offset += cur.offset - target.offset
                                     }
