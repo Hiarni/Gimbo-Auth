@@ -82,8 +82,21 @@ private sealed interface Screen {
 
 private class Snack(val text: String, val action: String?, val run: (() -> Unit)?)
 
+/**
+ * Wie lange die App weg war. Prozessweit, nicht je Fenster: der offene Tresor überlebt das Fenster auch (Zurück-Taste bis
+ * Android 11). Zeiten in elapsedRealtime, damit Zurückstellen der Uhr nichts nützt.
+ */
+object Away {
+    private var at = 0L
+    private var open = false
+
+    fun left(now: Long, unlocked: Boolean) { at = now; open = unlocked }
+
+    /** Nur sperren, was beim Weggehen offen war: die Handy-PIN-Bestätigung (Android 10) kann vor onStart ankommen. */
+    fun back(now: Long, limitMs: Long): Boolean = (at > 0 && open && now - at >= limitMs).also { at = 0 }
+}
+
 class MainActivity : FragmentActivity() {
-    private var awayAt = 0L
     /** Eigene Auswahl (Bild, Datei, Einstellungen) geöffnet: dann nicht sofort sperren, höchstens nach 5 Minuten. */
     var expectReturn = false
     /** Beim Bearbeiten (Schlüssel aus dem Browser holen) ebenfalls höchstens 5 Minuten Aufschub, damit Eingaben bleiben. */
@@ -95,7 +108,6 @@ class MainActivity : FragmentActivity() {
     private lateinit var prompt: BiometricPrompt
     private var onCipher: ((Cipher) -> Unit)? = null
     private var onPlain: (() -> Unit)? = null
-    private var wasOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -147,9 +159,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         val limit = maxOf(Vault.settings.autoLock, if (expectReturn || editing) 300 else 0) * 1000L
-        // Nur sperren, was beim Weggehen offen war: die Handy-PIN-Bestätigung (Android 10) kann vor onStart ankommen
-        if (awayAt > 0 && wasOpen && System.currentTimeMillis() - awayAt >= limit) Vault.lock()
-        awayAt = 0
+        if (Away.back(android.os.SystemClock.elapsedRealtime(), limit)) Vault.lock()
         expectReturn = false
     }
 
@@ -163,8 +173,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations) return
-        awayAt = System.currentTimeMillis()
-        wasOpen = Vault.unlocked
+        Away.left(android.os.SystemClock.elapsedRealtime(), Vault.unlocked)
         if (!expectReturn && !editing && Vault.settings.autoLock == 0) Vault.lock()
     }
 

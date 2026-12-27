@@ -110,6 +110,7 @@ fun PhoneLockScreen(bio: Bio) {
 fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn: Boolean = Vault.bio, onBroken: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var pin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var wrong by remember { mutableStateOf(false) }
@@ -125,6 +126,8 @@ fun LockScreen(bio: Bio, pinMode: Boolean = Vault.lock == Vault.Lock.Pin, bioOn:
                 val ok = Vault.openWithSecret(secret)
                 secret.fill(' ')
                 busy = false
+                // App schon wieder weg (gleich nach OK gewischt): nicht im Hintergrund offen lassen
+                if (ok == true && !owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) Vault.lock()
                 if (ok == null) onBroken()
                 else if (!ok) { wrong = true; pin = ""; left = Vault.waitLeft() }
             }
