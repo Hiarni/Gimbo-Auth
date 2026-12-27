@@ -22,7 +22,12 @@ object Import {
         return when {
             o != null && o.has("db") && o.has("header") -> aegis(o)
             o != null && (o.has("services") || o.has("servicesEncrypted")) && o.has("schemaVersion") -> twoFas(o)
-            else -> Source("", false) { Backup.readUris(text) }
+            else -> Source("", false) {
+                val found = Backup.readUris(text)
+                // Abgeschnittenes JSON ohne Fund ist beschädigt, nicht leer
+                require(o != null || !text.trimStart().startsWith("{") || found.entries.size + found.skipped > 0) { "json" }
+                found
+            }
         }
     }
 

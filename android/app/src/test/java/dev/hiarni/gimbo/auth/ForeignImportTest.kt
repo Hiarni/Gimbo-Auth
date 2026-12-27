@@ -42,6 +42,9 @@ class ForeignImportTest {
         // Beschädigt ist nicht leer: das Lesen muss scheitern, damit die App es sagt
         for (bad in listOf("""{"header":{},"db":{"version":3}}""", """{"schemaVersion":4,"services":null}"""))
             assertThrows(Exception::class.java) { Import.source(bad.toByteArray()).read(none) }
+        // Mitten im Export abgeschnitten, von Aegis wie von einer App mit otpauth-Adressen
+        for (cut in listOf("""{"version":1,"header":{},"db":{"entries":[{"type":"to""", """ {"items":[{"login":"""))
+            assertThrows(Exception::class.java) { Import.source(cut.toByteArray()).read(none) }
         // Tausende Passwort-Einträge: nach acht ist Schluss, statt stundenlang zu rechnen
         val slot = """{"type":1,"key":"00","key_params":{"nonce":"00","tag":"00"},"salt":"00","n":16384,"r":8,"p":1}"""
         val many = Import.source("""{"header":{"slots":[${List(5000) { slot }.joinToString(",")}],"params":{}},"db":"AA=="}""".toByteArray())
@@ -58,6 +61,14 @@ class ForeignImportTest {
         assertEquals(1, f.skipped)
     }
 
+    @Test fun unmoeglicheWerteWerdenUebergangen() { // sonst kämen still falsche Codes heraus
+        fun e(info: String, type: String = "totp") = """{"type":"$type","name":"x","issuer":"X","info":{"secret":"JBSWY3DPEHPK3PXP",$info}}"""
+        val bad = listOf(e(""""period":0"""), e(""""digits":99"""), e(""""counter":-1""", "hotp"), e(""""algo":"MD5""""))
+        val f = Import.source("""{"header":{},"db":{"entries":[${(bad + e(""""digits":6""")).joinToString(",")}]}}""".toByteArray()).read(none)
+        assertEquals(1, f.entries.size)
+        assertEquals(4, f.skipped)
+    }
+
     @Test fun aegisMitPasswort() {
         val master = Crypt.random(32); val salt = Crypt.random(32); val iv = Crypt.random(12)
         fun parts(b: ByteArray) = b.copyOf(b.size - 16) to hex(b.copyOfRange(b.size - 16, b.size))
@@ -71,6 +82,12 @@ class ForeignImportTest {
         assertEquals("Aegis", s.app)
         assertEquals(aegisWant, lines(s.read("geheimß".toCharArray())))
         assertThrows(Exception::class.java) { s.read("falsch".toCharArray()) }
+        // Zwei Passwörter: auch das zweite öffnet die Datei
+        val salt2 = Crypt.random(32)
+        val (key2, tag2) = parts(seal(Import.scrypt("zweites".toCharArray(), salt2, 1024, 8, 1, 32), iv, master))
+        val slot2 = JSONObject().put("type", 1).put("key", hex(key2)).put("key_params", params(tag2)).put("salt", hex(salt2)).put("n", 1024).put("r", 8).put("p", 1)
+        val two = Import.source(JSONObject().put("header", JSONObject().put("slots", JSONArray().put(slot).put(slot2)).put("params", params(dbTag))).put("db", Crypt.b64(db)).toString().toByteArray())
+        assertEquals(aegisWant, lines(two.read("zweites".toCharArray())))
     }
 
     private val twoFas = """[{"name":"Deno","secret":"JBSWY3DPEHPK3PXP","groupId":"g1","otp":{"account":"ich","issuer":"X","digits":8,"period":60,"algorithm":"SHA512","tokenType":"TOTP"}},

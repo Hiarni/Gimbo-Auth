@@ -325,7 +325,7 @@ class MainActivity : FragmentActivity() {
             val found = runCatching { OtpUri.parse(waiting) }.getOrNull()
             when {
                 screen is Screen.Edit -> show(t("Erst das offene Konto speichern, dann den Link noch einmal antippen", "Save the open account first, then tap the link again"), null, null)
-                found != null && found.entries.isNotEmpty() && (found.parts > 1 || found.entries.size + found.skipped > 1) -> ask = found
+                found != null && asksFirst(found) -> ask = found
                 else -> handleText(waiting)
             }
         }
@@ -673,6 +673,9 @@ class MainActivity : FragmentActivity() {
         contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
     }.getOrNull()
 }
+
+/** Links mit mehreren Konten (oder einem Teil eines Exports) erst nach Rückfrage; ein einzelnes öffnet nur den Editor. */
+fun asksFirst(f: Found) = f.entries.isNotEmpty() && (f.parts > 1 || f.entries.size + f.skipped > 1)
 
 /** Welche Konten ein Link mitbringt, damit man vor dem Zustimmen sieht, was dazukommt. */
 fun linkNames(list: List<Entry>, max: Int = 5): String =

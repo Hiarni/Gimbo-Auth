@@ -2,6 +2,7 @@ package dev.hiarni.gimbo.auth
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class MoveTest {
@@ -27,6 +28,15 @@ class MoveTest {
         val lines = linkNames(list).lines()
         assertEquals(6, lines.size) // Zeilenumbrüche aus dem Link verschieben nichts
         assertTrue(lines[0].contains("Dienst1") && lines[5].contains("2"))
+    }
+
+    @Test fun mehrereKontenNieOhneRueckfrage() {
+        val e = Entry(issuer = "A", name = "b", secret = "JBSWY3DPEHPK3PXP")
+        assertTrue(asksFirst(Found(listOf(e, e.copy(id = "2")))))
+        assertTrue(asksFirst(Found(listOf(e), 1)))
+        assertTrue(asksFirst(Found(listOf(e), part = 1, parts = 2)))
+        assertFalse(asksFirst(Found(listOf(e)))) // ein einzelnes öffnet den Editor und wird erst dort gespeichert
+        assertFalse(asksFirst(Found(emptyList(), 2)))
     }
 
     @Test fun nurHttps() = assertTrue(MOVE_SERVICES.all { it.url.startsWith("https://") } && MoveApp.entries.all { it.steps.size >= 2 })
