@@ -136,12 +136,15 @@ object Base32 {
     fun valid(s: String) = runCatching { decode(s).size >= 5 }.getOrDefault(false)
 }
 
+/** Gelesene Konten, dazu wie viele nicht gingen, und bei Google-Exporten, der wievielte von wie vielen QR-Codes das war. */
+class Found(val entries: List<Entry>, val skipped: Int = 0, val part: Int = 1, val parts: Int = 1)
+
 object OtpUri {
-    fun parse(text: String): List<Entry> {
+    fun parse(text: String): Found {
         val s = text.trim()
         return when {
             s.startsWith("otpauth-migration://", true) -> migration(s)
-            s.startsWith("otpauth://", true) -> listOf(single(s))
+            s.startsWith("otpauth://", true) -> Found(listOf(single(s)))
             else -> throw IllegalArgumentException("no otpauth")
         }
     }
@@ -165,9 +168,10 @@ object OtpUri {
         return Entry(
             issuer = q["issuer"]?.trim()?.ifBlank { null } ?: labelIssuer, name = name, secret = secret,
             hotp = type == "hotp", algo = algo,
-            digits = (q["digits"]?.toIntOrNull() ?: 6).also { require(it in 6..10) { "digits" } },
-            period = (q["period"]?.toIntOrNull() ?: 30).also { require(it in 1..3600) { "period" } },
-            counter = q["counter"]?.toLongOrNull() ?: 0,
+            // Fehlt der Wert, gilt der Standard; ein unlesbarer ist ein Fehler, sonst käme still ein falscher Code heraus
+            digits = (q["digits"]?.ifBlank { null }?.trim()?.toInt() ?: 6).also { require(it in 6..10) { "digits" } },
+            period = (q["period"]?.ifBlank { null }?.trim()?.toInt() ?: 30).also { require(it in 1..3600) { "period" } },
+            counter = (q["counter"]?.ifBlank { null }?.trim()?.toLong() ?: 0).also { require(it >= 0) { "counter" } },
         )
     }
 
@@ -181,13 +185,21 @@ object OtpUri {
         return sb.toString()
     }
 
-    private fun migration(s: String): List<Entry> {
+    private fun migration(s: String): Found {
         val data = query(s)["data"] ?: throw IllegalArgumentException("data")
         val bytes = Base64.getDecoder().decode(data.replace('-', '+').replace('_', '/').trim())
         val out = mutableListOf<Entry>()
-        Proto(bytes).each { field, p -> if (field == 1) out += migrationEntry(p.bytes()) else p.skip() }
-        require(out.isNotEmpty()) { "empty" }
-        return out
+        var skipped = 0; var parts = 1; var index = 0
+        Proto(bytes).each { field, p ->
+            when (field) {
+                1 -> { val b = p.bytes(); runCatching { migrationEntry(b) }.onSuccess { out += it }.onFailure { skipped++ } }
+                3 -> parts = p.varint().toInt()
+                4 -> index = p.varint().toInt()
+                else -> p.skip()
+            }
+        }
+        require(out.isNotEmpty() || skipped > 0) { "empty" }
+        return Found(out, skipped, index + 1, maxOf(parts, 1))
     }
 
     private fun migrationEntry(b: ByteArray): Entry {

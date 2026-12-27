@@ -62,7 +62,18 @@ class BackupTest {
             otpauth://totp/B?secret=kaputt!
             otpauth://hotp/C:y?secret=GEZDGNBVGY3TQOJQ&counter=2
         """.trimIndent()
-        assertEquals(listOf("A", "C"), Backup.readUris(text).map { it.issuer })
+        assertEquals(listOf("A", "C"), Backup.readUris(text).entries.map { it.issuer })
+        assertEquals(1, Backup.readUris(text).skipped) // die kaputte Zeile wird gezählt, nicht verschwiegen
+    }
+
+    @Test
+    fun readUrisFromJsonAndCsv() {
+        val json = "{ \"totp\": \"otpauth://totp/A:b?secret=JBSWY3DPEHPK3PXP&digits=8&period=60\", \"x\": 1 }"
+        val e = Backup.readUris(json).entries.single()
+        assertEquals(60, e.period)
+        assertEquals(8, e.digits)
+        val csv = "x,otpauth://totp/C?period=30&secret=GEZDGNBVGY3TQOJQ,\n"
+        assertEquals("GEZDGNBVGY3TQOJQ", Backup.readUris(csv).entries.single().secret)
     }
 
     @Test

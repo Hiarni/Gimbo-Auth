@@ -85,8 +85,12 @@ object Backup {
     }
 
     /** Export anderer Apps (Aegis, 2FAS, Bitwarden als „Klartext/URI“). */
-    fun readUris(text: String): List<Entry> =
-        Regex("otpauth(-migration)?://\\S+").findAll(text).flatMap { m -> runCatching { OtpUri.parse(m.value) }.getOrDefault(emptyList()) }.toList()
+    fun readUris(text: String): Found {
+        // In JSON und CSV stehen Anführungszeichen und Trenner direkt hinter der Adresse
+        val all = Regex("otpauth(-migration)?://[^\\s\"<>\\\\]+").findAll(text)
+            .map { m -> runCatching { OtpUri.parse(m.value.trimEnd(',', ';')) }.getOrDefault(Found(emptyList(), 1)) }.toList()
+        return Found(all.flatMap { it.entries }, all.sumOf { it.skipped })
+    }
 
     /** Gleiches Geheimnis und gleicher Typ = schon vorhanden. */
     fun merge(have: List<Entry>, add: List<Entry>): Pair<List<Entry>, Int> {

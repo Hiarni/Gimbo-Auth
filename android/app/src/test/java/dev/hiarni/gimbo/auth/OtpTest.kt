@@ -71,7 +71,7 @@ class OtpTest {
 
     @Test
     fun otpauthUri() {
-        val e = OtpUri.parse("otpauth://totp/ACME%20Co:john.doe@email.com?secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&issuer=ACME%20Co&algorithm=SHA256&digits=8&period=60").single()
+        val e = OtpUri.parse("otpauth://totp/ACME%20Co:john.doe@email.com?secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&issuer=ACME%20Co&algorithm=SHA256&digits=8&period=60").entries.single()
         assertEquals("ACME Co", e.issuer)
         assertEquals("john.doe@email.com", e.name)
         assertEquals("SHA256", e.algo)
@@ -79,13 +79,13 @@ class OtpTest {
         assertEquals(60, e.period)
         assertFalse(e.hotp)
         // ohne issuer-Parameter: aus dem Label; Kleinbuchstaben im Schlüssel
-        val f = OtpUri.parse("otpauth://hotp/Bank:me?secret=jbswy3dpehpk3pxp&counter=7").single()
+        val f = OtpUri.parse("otpauth://hotp/Bank:me?secret=jbswy3dpehpk3pxp&counter=7").entries.single()
         assertEquals("Bank", f.issuer)
         assertEquals("me", f.name)
         assertEquals("JBSWY3DPEHPK3PXP", f.secret)
         assertTrue(f.hotp)
         assertEquals(7L, f.counter)
-        val g = OtpUri.parse(OtpUri.build(e)).single()
+        val g = OtpUri.parse(OtpUri.build(e)).entries.single()
         assertEquals(e.copy(id = g.id), g)
         // Kaputtes wird abgelehnt
         for (bad in listOf("otpauth://totp/x", "otpauth://foo/x?secret=JBSWY3DP", "https://example.com", "otpauth://totp/x?secret=JBSWY3DP&digits=4", "otpauth://totp/x?secret=JBSWY3DP&algorithm=MD5"))
@@ -96,7 +96,7 @@ class OtpTest {
     @Test
     fun googleMigration() {
         val list = OtpUri.parse("otpauth-migration://offline?data=CjEKCkhlbGxvId6tvu8SGEV4YW1wbGU6YWxpY2VAZ29vZ2xlLmNvbRoHRXhhbXBsZSABKAEwAhABGAEgAA%3D%3D")
-        val e = list.single()
+        val e = list.entries.single()
         assertEquals("Example", e.issuer)
         assertEquals("alice@google.com", e.name)
         assertEquals("JBSWY3DPEHPK3PXP", e.secret)

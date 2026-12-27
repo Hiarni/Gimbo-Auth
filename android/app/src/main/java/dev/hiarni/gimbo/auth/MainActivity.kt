@@ -247,7 +247,8 @@ class MainActivity : FragmentActivity() {
         val shots = Vault.settings.shots
         LaunchedEffect(shots) { secure(!shots) }
 
-        fun added(list: List<Entry>) {
+        fun added(found: Found) {
+            val list = found.entries
             val before = Vault.entries
             val (merged, n) = Backup.merge(before, list)
             if (!Vault.update(merged)) { show(t("Gesperrt, nichts übernommen", "Locked, nothing added"), null, null); return }
@@ -262,23 +263,17 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
-            show(
-                when {
-                    list.isEmpty() -> t("Keine Konten gefunden", "No accounts found")
-                    n == 0 -> t("Schon vorhanden", "Already there")
-                    n == list.size -> if (n == 1) t("„${list[0].title}“ hinzugefügt", "Added “${list[0].title}”") else t("$n Konten hinzugefügt", "$n accounts added")
-                    else -> t("$n hinzugefügt, ${list.size - n} schon vorhanden", "$n added, ${list.size - n} already there")
-                }, null, null,
-            )
+            show(addedText(found, n), null, null)
         }
 
         // Ein Konto zum Anschauen in den Editor, mehrere (Google-Export) gleich übernehmen
         fun handleText(text: String) {
-            val list = runCatching { OtpUri.parse(text) }.getOrNull()
+            val found = runCatching { OtpUri.parse(text) }.getOrNull()
+            val one = found?.entries?.singleOrNull()?.takeIf { found.skipped == 0 && found.parts == 1 }
             when {
-                list == null -> { screen = Screen.Home; show(t("Das ist kein QR-Code für die Zwei-Faktor-Anmeldung", "That's not a two-factor QR code"), null, null) }
-                list.size == 1 && Vault.entries.none { it.secret == list[0].secret && it.hotp == list[0].hotp } -> screen = Screen.Edit(list[0], true)
-                else -> { screen = Screen.Home; added(list) }
+                found == null -> { screen = Screen.Home; show(t("Das ist kein QR-Code für die Zwei-Faktor-Anmeldung", "That's not a two-factor QR code"), null, null) }
+                one != null && Vault.entries.none { it.secret == one.secret && it.hotp == one.hotp } -> screen = Screen.Edit(one, true)
+                else -> { screen = Screen.Home; added(found) }
             }
         }
 
@@ -462,7 +457,7 @@ class MainActivity : FragmentActivity() {
                                 s.entry, s.fresh, groups,
                                 pickImage = { target -> imageTarget = target; launch { pickIcon.launch(arrayOf("image/*")) } },
                                 onSave = { e ->
-                                    if (s.fresh) added(listOf(e))
+                                    if (s.fresh) added(Found(listOf(e)))
                                     else Vault.update(Vault.entries.map {
                                         // Symbol im Editor nicht geändert: was inzwischen dazukam (Logo aus dem Netz), bleibt
                                         if (it.id != e.id) it else if (e.icon == s.entry?.icon) e.copy(icon = it.icon) else e
@@ -507,13 +502,13 @@ class MainActivity : FragmentActivity() {
                         pw.fill(' ')
                         restoreBusy = false
                         if (list == null) restoreWrong = true
-                        else { restoreBytes = null; screen = Screen.Home; added(list) }
+                        else { restoreBytes = null; screen = Screen.Home; added(Found(list)) }
                     }
                 }) { restoreBytes = null }
             }
 
             val sn = snack
-            LaunchedEffect(sn) { if (sn != null) { delay(if (sn.action != null) 5000 else 3000); if (snack === sn) snack = null } }
+            LaunchedEffect(sn) { if (sn != null) { delay(if (sn.action != null || sn.text.length > 60) 5000 else 3000); if (snack === sn) snack = null } }
             AnimatedVisibility(sn != null, Modifier.align(Alignment.BottomStart), enter = fadeIn(), exit = fadeOut()) {
                 if (sn != null) Row(
                     Modifier.windowInsetsPadding(SafeBars).padding(16.dp, 0.dp, 100.dp, 30.dp).widthIn(max = SHEET).fillMaxWidth().clip(RoundedCornerShape(16.dp))
@@ -587,6 +582,19 @@ class MainActivity : FragmentActivity() {
         while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= max) sample *= 2
         contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
     }.getOrNull()
+}
+
+/** Was beim Hinzufügen herauskam: [n] neue Konten, dazu Übergangenes und bei Google-Exporten die noch fehlenden QR-Codes. */
+fun addedText(f: Found, n: Int): String {
+    val size = f.entries.size
+    val base = when {
+        size == 0 -> t("Keine Konten gefunden", "No accounts found")
+        n == 0 -> t("Schon vorhanden", "Already there")
+        n == size -> if (n == 1) t("„${f.entries[0].title}“ hinzugefügt", "Added “${f.entries[0].title}”") else t("$n Konten hinzugefügt", "$n accounts added")
+        else -> t("$n hinzugefügt, ${size - n} schon vorhanden", "$n added, ${size - n} already there")
+    }
+    return base + (if (f.skipped > 0) t(", ${f.skipped} nicht unterstützt", ", ${f.skipped} not supported") else "") +
+        if (f.parts > 1) t(". Das war QR-Code ${f.part} von ${f.parts}, bitte alle scannen.", ". That was QR code ${f.part} of ${f.parts}, please scan them all.") else ""
 }
 
 /** Schutz gegen riesige Dateien beim Import. */

@@ -38,7 +38,7 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 2. Beim ersten Start **PIN** (empfohlen), **Fingerabdruck oder Gesicht**, **Passwort** oder **ohne Sperre** wählen.
 3. Beim Dienst die Zwei-Faktor-Anmeldung einschalten, **+** › **QR-Code scannen**. Danach in den Einstellungen ein Sicherungs-Passwort festlegen und sichern.
 
-**Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* und den QR-Code scannen; alle Konten kommen auf einmal.
+**Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* und den QR-Code scannen. Bei vielen Konten zeigt Google mehrere Codes: alle nacheinander scannen.
 
 > Play Protect warnt: *Trotzdem installieren*. Gimbo Auth kommt nicht aus dem Play Store; die APK ist mit dem Gimbo-Schlüssel signiert.
 
