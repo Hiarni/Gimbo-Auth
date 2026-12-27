@@ -186,8 +186,8 @@ fun EditScreen(
 
             Label(t("Farbe", "Color"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Swatch(null, color == -1) { color = -1 }
-                PALETTE.forEachIndexed { i, col -> Swatch(col, color == i) { color = i } }
+                Swatch(null, t("Automatisch", "Automatic"), color == -1) { color = -1 }
+                PALETTE.forEachIndexed { i, col -> Swatch(col, t("Farbe ${i + 1}", "Color ${i + 1}"), color == i) { color = i } }
             }
 
             Label(t("Symbol", "Icon"))
@@ -266,12 +266,12 @@ fun EditScreen(
 private fun Label(s: String) = Text(s, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
 
 @Composable
-private fun Swatch(col: Color?, on: Boolean, onClick: () -> Unit) {
+private fun Swatch(col: Color?, label: String, on: Boolean, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Box(
         Modifier.size(36.dp).clip(CircleShape).background(col ?: c.outlineVariant)
             .border(if (on) 3.dp else 0.dp, if (on) c.onSurface else Color.Transparent, CircleShape)
-            .clickable(onClickLabel = if (col == null) t("Automatisch", "Automatic") else null, onClick = onClick),
+            .selectable(on, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         if (col == null) Text("A", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.onSurfaceVariant)

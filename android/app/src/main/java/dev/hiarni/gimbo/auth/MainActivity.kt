@@ -254,6 +254,9 @@ class MainActivity : FragmentActivity() {
         val shots = Vault.settings.shots
         LaunchedEffect(shots) { secure(!shots) }
 
+        /** Nach einem Import zur Übersicht, aber einen inzwischen geöffneten Editor samt Eingaben stehen lassen. */
+        fun leaveUnlessEditing() { if (screen !is Screen.Edit) screen = Screen.Home }
+
         fun added(found: Found) {
             val list = found.entries
             val before = Vault.entries
@@ -310,9 +313,7 @@ class MainActivity : FragmentActivity() {
         val chooseAuto = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri != null) scope.launch {
                 runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
-                val bytes = Vault.backupBytes()
-                val ok = bytes != null && Vault.writeBackup(uri, bytes)
-                Vault.editSettings { it.copy(backupUri = uri.toString(), backupAt = if (ok) System.currentTimeMillis() else 0, backupError = !ok) }
+                val ok = Vault.startAutoBackup(uri)
                 show(if (ok) t("Automatische Sicherung ist an", "Automatic backup is on") else t("Ziel lässt sich nicht beschreiben", "Can't write to that target"), null, null)
             }
         }
@@ -324,7 +325,7 @@ class MainActivity : FragmentActivity() {
                 when {
                     bytes == null -> show(t("Datei konnte nicht gelesen werden", "Couldn't read the file"), null, null)
                     Backup.isBackup(bytes) -> { restoreWrong = false; restoreBytes = bytes }
-                    else -> { screen = Screen.Home; added(Backup.readUris(String(bytes))) }
+                    else -> { leaveUnlessEditing(); added(Backup.readUris(String(bytes))) }
                 }
             }
         }
@@ -511,7 +512,7 @@ class MainActivity : FragmentActivity() {
                         pw.fill(' ')
                         restoreBusy = false
                         if (list == null) restoreWrong = true
-                        else { restoreBytes = null; screen = Screen.Home; added(Found(list)) }
+                        else { restoreBytes = null; leaveUnlessEditing(); added(Found(list)) }
                     }
                 }) { restoreBytes = null }
             }

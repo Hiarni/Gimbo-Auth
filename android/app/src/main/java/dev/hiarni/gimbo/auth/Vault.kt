@@ -361,6 +361,16 @@ object Vault {
         }
     }
 
+    /** Neues Ziel: gleich schreiben. Was währenddessen dazukommt oder scheitert, holt die normale Auto-Sicherung nach. */
+    suspend fun startAutoBackup(uri: Uri): Boolean {
+        autoJob?.cancel()
+        editSettings { it.copy(backupUri = uri.toString(), backupAt = 0, backupError = false) }
+        prefs.edit().putBoolean("backupDirty", true).apply()
+        val state = ++changes
+        val bytes = backupBytes()
+        return (bytes != null && writeBackup(uri, bytes)).also { backupDone(it, state) }
+    }
+
     /** Nach Änderungen gesammelt (2 s Pause) in die gewählte Datei schreiben, lokal oder in der Cloud-App. */
     private fun scheduleAutoBackup() {
         val uri = settings.backupUri.ifBlank { return }
