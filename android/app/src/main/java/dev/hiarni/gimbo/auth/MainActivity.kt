@@ -353,31 +353,35 @@ class MainActivity : FragmentActivity() {
             },
         )
 
+        /** Neuen Tresor anlegen; streikt der Schlüsselspeicher, melden statt abstürzen. */
+        suspend fun setUp(type: Vault.Lock = Vault.Lock.None, secret: CharArray? = null, replace: Boolean = false): Boolean = guarded({ Vault.create(type, secret, replace); true }) {
+            show(t("Einrichten fehlgeschlagen. Starte das Handy neu und versuche es noch einmal.", "Setup failed. Restart the phone and try again."), null, null)
+            false
+        }
+
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             val inner = Modifier.fillMaxSize().windowInsetsPadding(SafeBars)
             when {
                 broken -> Box(inner) {
                     BrokenScreen({ broken = false }) {
-                        // Beiseitelegen statt löschen: war der Fehler nur vorübergehend, lässt sich der alte Tresor noch retten
-                        File(filesDir, "vault.bin").renameTo(File(filesDir, "vault.alt")); File(filesDir, "lock.json").renameTo(File(filesDir, "lock.alt"))
-                        scope.launch { Vault.create(); broken = false; screen = Screen.Home }
+                        scope.launch { if (setUp(replace = true)) { broken = false; screen = Screen.Home } }
                     }
                 }
                 !Vault.exists -> Box(inner) {
                     val s = screen as? Screen.SetLock
                     if (s == null || !s.setup) WelcomeScreen(phoneSecure) { type ->
                         when (type) {
-                            Vault.Lock.None -> scope.launch { Vault.create() }
-                            Vault.Lock.Device -> bio.phoneConfirm { scope.launch { Vault.create(Vault.Lock.Device) } }
+                            Vault.Lock.None -> scope.launch { setUp() }
+                            Vault.Lock.Device -> bio.phoneConfirm { scope.launch { setUp(Vault.Lock.Device) } }
                             else -> screen = Screen.SetLock(type, true)
                         }
                     } else {
                         BackHandler { screen = Screen.Home }
                         SetSecretScreen(s.type, { secret ->
                             scope.launch {
-                                Vault.create(s.type, secret)
+                                val ok = setUp(s.type, secret)
                                 secret.fill(' ')
-                                screen = if (bioAvailable) Screen.BioOffer else Screen.Home
+                                if (ok) screen = if (bioAvailable) Screen.BioOffer else Screen.Home
                             }
                         }) { screen = Screen.Home }
                     }
@@ -417,10 +421,10 @@ class MainActivity : FragmentActivity() {
                                 SettingsActions(
                                     setLock = { type ->
                                         when (type) {
-                                            Vault.Lock.None -> scope.launch { if (Vault.setLock(Vault.Lock.None, null)) show(t("Sperre aus", "Lock off"), null, null) }
+                                            Vault.Lock.None -> scope.launch { if (Vault.setLock(Vault.Lock.None, null)) show(t("Sperre aus", "Lock off"), null, null) else show(t("Sperre nicht geändert", "Lock not changed"), null, null) }
                                             Vault.Lock.Device -> if (!phoneSecure) show(t("Richte zuerst am Handy eine Displaysperre ein (PIN, Muster, Fingerabdruck oder Gesicht)", "First set up a screen lock on the phone (PIN, pattern, fingerprint or face)"), null, null)
                                             else bio.phoneConfirm {
-                                                scope.launch { if (Vault.setLock(Vault.Lock.Device, null)) show(t("Handy-Sperre an", "Phone lock on"), null, null) else show(t("Gesperrt, Sperre nicht geändert", "Locked, lock not changed"), null, null) }
+                                                scope.launch { if (Vault.setLock(Vault.Lock.Device, null)) show(t("Handy-Sperre an", "Phone lock on"), null, null) else show(t("Sperre nicht geändert", "Lock not changed"), null, null) }
                                             }
                                             else -> screen = Screen.SetLock(type, false)
                                         }
@@ -486,7 +490,7 @@ class MainActivity : FragmentActivity() {
                                     val ok = Vault.setLock(s.type, secret)
                                     secret.fill(' ')
                                     if (ok) { screen = if (bioAvailable) Screen.BioOffer else Screen.Home; show(t("Sperre geändert", "Lock changed"), null, null) }
-                                    else show(t("Gesperrt, Sperre nicht geändert", "Locked, lock not changed"), null, null)
+                                    else show(t("Sperre nicht geändert", "Lock not changed"), null, null)
                                 }
                             }) { screen = Screen.Settings }
                         }

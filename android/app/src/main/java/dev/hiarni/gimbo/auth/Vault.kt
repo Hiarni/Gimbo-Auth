@@ -80,7 +80,7 @@ object Vault {
         lockJson = runCatching { JSONObject(String(AtomicFile(File(dir, "lock.json")).readFully())) }.getOrDefault(JSONObject())
         lock = Lock.entries.firstOrNull { it.name == lockJson.optString("type") } ?: Lock.None
         bio = lockJson.has("bio")
-        exists = File(dir, "vault.bin").exists()
+        exists = vaultExists(dir)
     }
 
     /** Gibt es schon einen Tresor? Als Zustand, weil vault.bin erst kurz nach create() auf der Platte liegt. */
@@ -95,9 +95,13 @@ object Vault {
      * Die Sperrdatei ist fertig berechnet, bevor etwas geschrieben wird, damit ein Abbruch keinen Tresor ohne die gewählte
      * PIN hinterlässt. Erst lock.json, dann vault.bin: fehlt vault.bin, beginnt die Einrichtung neu.
      */
-    suspend fun create(type: Lock = Lock.None, secret: CharArray? = null) {
+    suspend fun create(type: Lock = Lock.None, secret: CharArray? = null, replace: Boolean = false) {
         val key = Crypt.aes(Crypt.random(32))
-        val json = lockJsonFor(type, secret, key)
+        // Klemmt der bisherige Geräteschlüssel, hilft nur ein neuer; der alte bleibt für den beiseitegelegten Tresor
+        val fresh = "$DEVICE.${System.currentTimeMillis()}"
+        val json = if (replace) lockJsonFor(type, secret, key, fresh)
+        else guarded({ lockJsonFor(type, secret, key, DEVICE) }) { lockJsonFor(type, secret, key, fresh) }
+        if (replace) withContext(io) { setAside(dir, System.currentTimeMillis()) }
         runCatching { keyStore().deleteEntry(BIO) }
         prefs.edit().putInt("fails", 0).putLong("waitEnd", 0).putLong("waitMs", 0).commit()
         editSettings { it.copy(backupUri = "", backupAt = 0, backupError = false) } // alte Sicherungsdatei nie überschreiben
@@ -114,16 +118,18 @@ object Vault {
         writeVault()
     }
 
-    private suspend fun lockJsonFor(type: Lock, secret: CharArray?, key: SecretKey) = withContext(Dispatchers.Default) {
+    private suspend fun lockJsonFor(type: Lock, secret: CharArray?, key: SecretKey, alias: String) = withContext(Dispatchers.Default) {
         val t = effective(type, secret)
-        if (t == Lock.None || t == Lock.Device) {
-            JSONObject().put("type", t.name).put("device", Crypt.b64(Crypt.seal(deviceKey(), key.encoded, AAD_PIN)))
+        val device = deviceKey(alias) ?: newDeviceKey(alias)
+        val json = if (t == Lock.None || t == Lock.Device) {
+            JSONObject().put("type", t.name).put("device", Crypt.b64(Crypt.seal(device, key.encoded, AAD_PIN)))
         } else {
             val salt = Crypt.random(16)
             val kek = Crypt.aes(Crypt.pbkdf2(secret!!, salt, PIN_ITER))
             JSONObject().put("type", type.name).put("salt", Crypt.b64(salt)).put("iter", PIN_ITER)
-                .put("pin", Crypt.b64(Crypt.seal(deviceKey(), Crypt.seal(kek, key.encoded, AAD_PIN), AAD_PIN)))
+                .put("pin", Crypt.b64(Crypt.seal(device, Crypt.seal(kek, key.encoded, AAD_PIN), AAD_PIN)))
         }
+        if (alias == DEVICE) json else json.put("alias", alias)
     }
 
     fun openWithoutLock(): Boolean {
@@ -140,13 +146,13 @@ object Vault {
     }
 
     private fun openDevice() {
-        val raw = Crypt.open(deviceKey(), Crypt.unb64(lockJson.getString("device")), AAD_PIN)
+        val raw = Crypt.open(openKey(), Crypt.unb64(lockJson.getString("device")), AAD_PIN)
         open(Crypt.aes(raw))
     }
 
     /** Dauert einige hundert ms. true = offen, false = falsch, null = Tresor unlesbar (zählt nicht als Fehlversuch). */
     suspend fun openWithSecret(secret: CharArray): Boolean? = withContext(Dispatchers.Default) {
-        val inner = runCatching { Crypt.open(deviceKey(), Crypt.unb64(lockJson.getString("pin")), AAD_PIN) }.getOrNull()
+        val inner = runCatching { Crypt.open(openKey(), Crypt.unb64(lockJson.getString("pin")), AAD_PIN) }.getOrNull()
             ?: return@withContext null
         val key = runCatching {
             val kek = Crypt.aes(Crypt.pbkdf2(secret, Crypt.unb64(lockJson.getString("salt")), lockJson.getInt("iter")))
@@ -211,11 +217,11 @@ object Vault {
 
     /**
      * PIN/Passwort setzen oder (mit [secret] = null) entfernen. Der Fingerabdruck fällt dabei weg und muss neu bestätigt
-     * werden. false, wenn der Tresor inzwischen gesperrt wurde (dann bleibt die alte Sperre).
+     * werden. false, wenn der Tresor inzwischen gesperrt wurde oder der Schlüsselspeicher streikt (dann bleibt die alte Sperre).
      */
     suspend fun setLock(type: Lock, secret: CharArray?): Boolean {
         val key = dek ?: return false
-        val json = lockJsonFor(type, secret, key)
+        val json = guarded({ lockJsonFor(type, secret, key, alias()) }) { return false }
         if (dek == null) return false // während der Berechnung gesperrt
         lockJson = json
         lock = effective(type, secret)
@@ -385,16 +391,38 @@ object Vault {
 
     private fun keyStore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
-    private fun deviceKey(): SecretKey {
-        (keyStore().getKey(DEVICE, null) as? SecretKey)?.let { return it }
+    /** Eigener Name nur nach „Neu beginnen“, sonst [DEVICE]. */
+    private fun alias() = lockJson.optString("alias", DEVICE)
+
+    private fun deviceKey(alias: String) = keyStore().getKey(alias, null) as? SecretKey
+
+    /** Beim Öffnen nie einen neuen Schlüssel anlegen: er überschriebe den alten, falls der nur gerade nicht erreichbar ist. */
+    private fun openKey() = deviceKey(alias()) ?: throw java.security.UnrecoverableKeyException("device key")
+
+    private fun newDeviceKey(alias: String): SecretKey {
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         gen.init(
-            KeyGenParameterSpec.Builder(DEVICE, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256).build(),
         )
         return gen.generateKey()
     }
+}
+
+/** Fängt Fehler ab (der Schlüsselspeicher wirft auch ungeprüfte), aber nie den Abbruch der Coroutine. */
+inline fun <T> guarded(run: () -> T, fail: () -> T): T =
+    try { run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { fail() }
+
+/** Bis Android 10 liegt der alte Stand während des Schreibens nur als .bak da; AtomicFile holt ihn beim Lesen zurück. */
+fun vaultExists(dir: File) = File(dir, "vault.bin").exists() || File(dir, "vault.bin.bak").exists()
+
+/**
+ * Beiseitelegen statt löschen: war der Fehler nur vorübergehend, lässt sich der alte Tresor noch retten. Mit Zeitstempel,
+ * damit ein zweites Mal den ersten nicht überschreibt.
+ */
+fun setAside(dir: File, stamp: Long) {
+    for (n in listOf("vault.bin", "vault.bin.bak", "lock.json", "lock.json.bak")) File(dir, n).let { if (it.exists()) it.renameTo(File(dir, "$n.$stamp.alt")) }
 }
 
 /** PIN/Passwort ohne Geheimnis heißt keine Sperre. Außerhalb von [Vault], damit ein Unit-Test ohne Android auskommt. */
