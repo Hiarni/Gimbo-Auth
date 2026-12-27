@@ -203,6 +203,7 @@ object Vault {
         hasBackupKey = backupKey != null
         entries = Entry.listFromJson(plain.getJSONArray("entries"))
         unlocked = true
+        if (prefs.getBoolean("backupDirty", false)) scheduleAutoBackup() // beim letzten Mal nicht mehr geschafft
     }
 
     /** Eine noch wartende Auto-Sicherung geht vorher raus. */
@@ -344,6 +345,7 @@ object Vault {
     fun backupBytes(): ByteArray? = if (!unlocked) null else backupKey?.let { Backup.write(entries, it, System.currentTimeMillis()) }
 
     private var autoJob: Job? = null
+    private var changes = 0 // zählt Änderungen, damit ein älterer Schreibvorgang eine neuere nicht als gesichert abhakt
     lateinit var appContext: Context
 
     /** Immer nur ein Schreibvorgang: ein laufendes Hochladen lässt sich nicht abbrechen, zwei gleichzeitige mischen die Datei. */
@@ -363,13 +365,20 @@ object Vault {
     private fun scheduleAutoBackup() {
         val uri = settings.backupUri.ifBlank { return }
         if (backupKey == null) return
+        changes++
+        prefs.edit().putBoolean("backupDirty", true).apply() // überlebt das Ende der App, open() holt es nach
         autoJob?.cancel()
         autoJob = scope.launch {
             delay(2000)
             val bytes = backupBytes() ?: return@launch
-            val ok = writeBackup(Uri.parse(uri), bytes)
-            editSettings { it.copy(backupAt = if (ok) System.currentTimeMillis() else it.backupAt, backupError = !ok) }
+            val state = changes
+            backupDone(writeBackup(Uri.parse(uri), bytes), state)
         }
+    }
+
+    private fun backupDone(ok: Boolean, state: Int) {
+        if (ok && state == changes) prefs.edit().putBoolean("backupDirty", false).apply()
+        editSettings { it.copy(backupAt = if (ok) System.currentTimeMillis() else it.backupAt, backupError = !ok) }
     }
 
     /** Sofort schreiben, was noch in den 2 s Sammelzeit wartet (vor dem Sperren, solange der Schlüssel noch da ist). */
@@ -378,10 +387,8 @@ object Vault {
         autoJob?.cancel()
         val uri = Uri.parse(settings.backupUri.ifBlank { return })
         val bytes = backupBytes() ?: return
-        scope.launch {
-            val ok = writeBackup(uri, bytes) // wartet, bis ein schon laufendes Schreiben fertig ist
-            editSettings { it.copy(backupAt = if (ok) System.currentTimeMillis() else it.backupAt, backupError = !ok) }
-        }
+        val state = changes
+        scope.launch { backupDone(writeBackup(uri, bytes), state) } // wartet, bis ein schon laufendes Schreiben fertig ist
     }
 
     /** "wt" kürzt die alte Datei (sonst bliebe bei kürzerem Inhalt ein Rest stehen); manche Cloud-Apps kennen nur "w". */
