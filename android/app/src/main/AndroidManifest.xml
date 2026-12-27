@@ -35,6 +35,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Einrichtungs-Links: viele Dienste bieten sie am Handy statt des QR-Codes an. Gespeichert wird erst nach Bestätigung. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="otpauth" />
+                <data android:scheme="otpauth-migration" />
+            </intent-filter>
         </activity>
 
         <!-- Rückmeldung von Androids Installer beim App-Update -->

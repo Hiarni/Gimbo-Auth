@@ -79,6 +79,8 @@ private sealed interface Screen {
     data class SetLock(val type: Vault.Lock, val setup: Boolean) : Screen
     data object BioOffer : Screen
     data object Licenses : Screen
+    data object Move : Screen
+    data class Guide(val app: MoveApp) : Screen
 }
 
 private class Snack(val text: String, val action: String?, val run: (() -> Unit)?)
@@ -106,6 +108,8 @@ class MainActivity : FragmentActivity() {
     private var editing = false
     private val resumed = mutableIntStateOf(0)
     private var snackSink: (String) -> Unit = {}
+    /** Einrichtungs-Link (otpauth://) aus Browser oder anderer App, wartet auf den offenen Tresor. */
+    private val link = mutableStateOf<String?>(null)
 
     // Ein BiometricPrompt je Activity, früh angelegt (später geht es nicht mehr)
     private lateinit var prompt: BiometricPrompt
@@ -142,6 +146,7 @@ class MainActivity : FragmentActivity() {
                 if (code != BiometricPrompt.ERROR_USER_CANCELED && code != BiometricPrompt.ERROR_NEGATIVE_BUTTON && code != BiometricPrompt.ERROR_CANCELED) snackSink(msg.toString())
             }
         })
+        if (savedInstanceState == null) takeLink(intent)
         setContent {
             val theme = Vault.settings.theme
             val dark = when (theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
@@ -153,6 +158,18 @@ class MainActivity : FragmentActivity() {
             }
             AuthTheme(theme) { App(resumed.intValue) }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeLink(intent)
+    }
+
+    /** Aus der App-Übersicht neu gestartet, schickt Android den alten Link noch einmal: nicht wieder anbieten. */
+    private fun takeLink(i: Intent?) {
+        if (i?.action != Intent.ACTION_VIEW || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        link.value = i.dataString
+        intent = Intent(Intent.ACTION_MAIN) // den Schlüssel nicht länger als nötig im Fenster halten
     }
 
     fun secure(on: Boolean) {
@@ -216,7 +233,11 @@ class MainActivity : FragmentActivity() {
         var restore by remember { mutableStateOf<Source?>(null) }
         var restoreWrong by remember { mutableStateOf(false) }
         var restoreBusy by remember { mutableStateOf(false) }
+        var ask by remember { mutableStateOf<Found?>(null) }
         var imageTarget by remember { mutableStateOf<((String) -> Unit)?>(null) }
+        // Aus der Umzugshilfe heraus geht es nach jedem Konto dorthin zurück
+        var moving by remember { mutableStateOf<MoveApp?>(null) }
+        fun home() { screen = moving?.let { Screen.Guide(it) } ?: Screen.Home }
         val show: (String, String?, (() -> Unit)?) -> Unit = { s, a, r -> snack = Snack(s, a, r) }
         snackSink = { show(it, null, null) }
         Updater.onConfirm = {
@@ -255,7 +276,7 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(shots) { secure(!shots) }
 
         /** Nach einem Import zur Übersicht, aber einen inzwischen geöffneten Editor samt Eingaben stehen lassen. */
-        fun leaveUnlessEditing() { if (screen !is Screen.Edit) screen = Screen.Home }
+        fun leaveUnlessEditing() { if (screen !is Screen.Edit) home() }
 
         fun added(found: Found) {
             val list = found.entries
@@ -281,9 +302,24 @@ class MainActivity : FragmentActivity() {
             val found = runCatching { OtpUri.parse(text) }.getOrNull()
             val one = found?.entries?.singleOrNull()?.takeIf { found.skipped == 0 && found.parts == 1 }
             when {
-                found == null -> { screen = Screen.Home; show(t("Das ist kein QR-Code für die Zwei-Faktor-Anmeldung", "That's not a two-factor QR code"), null, null) }
+                found == null -> { home(); show(t("Das ist kein QR-Code für die Zwei-Faktor-Anmeldung", "That's not a two-factor QR code"), null, null) }
                 one != null && Vault.entries.none { it.secret == one.secret && it.hotp == one.hotp } -> screen = Screen.Edit(one, true)
-                else -> { screen = Screen.Home; added(found) }
+                else -> { home(); added(found) }
+            }
+        }
+
+        // Ein Link landet wie ein QR-Code im Editor und wird erst dort gespeichert: eine Webseite kann nichts still hinzufügen
+        val waiting = link.value
+        // Ersteinrichtung und PIN-Wechsel erst zu Ende bringen
+        val setup = screen is Screen.SetLock || screen == Screen.BioOffer
+        LaunchedEffect(waiting, unlocked, setup) {
+            if (waiting == null || !unlocked || setup) return@LaunchedEffect
+            link.value = null
+            val found = runCatching { OtpUri.parse(waiting) }.getOrNull()
+            when {
+                screen is Screen.Edit -> show(t("Erst das offene Konto speichern, dann den Link noch einmal antippen", "Save the open account first, then tap the link again"), null, null)
+                found != null && found.entries.isNotEmpty() && (found.parts > 1 || found.entries.size + found.skipped > 1) -> ask = found
+                else -> handleText(waiting)
             }
         }
 
@@ -292,7 +328,7 @@ class MainActivity : FragmentActivity() {
             if (uri != null) scope.launch {
                 val text = withContext(Dispatchers.Default) { loadBitmap(uri, ::sampleForQr)?.let { Qr.fromBitmap(it) } }
                 if (screen !== from) return@launch // inzwischen anderswo: einen offenen Editor nicht verdrängen
-                if (text == null) { screen = Screen.Home; show(t("Kein QR-Code im Bild gefunden", "No QR code found in the picture"), null, null) } else handleText(text)
+                if (text == null) { home(); show(t("Kein QR-Code im Bild gefunden", "No QR code found in the picture"), null, null) } else handleText(text)
             }
         }
         val changelog = remember(androidx.compose.ui.platform.LocalConfiguration.current) { Changelog.load(this@MainActivity) }
@@ -423,6 +459,7 @@ class MainActivity : FragmentActivity() {
                                         AddWay.Image -> launch { pickQrImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                                         AddWay.Manual -> screen = Screen.Edit(null, true)
                                         AddWay.Import -> launch { openFile.launch(arrayOf("*/*")) }
+                                        AddWay.Move -> screen = Screen.Move
                                     }
                                 },
                                 settings = { screen = Screen.Settings },
@@ -468,11 +505,11 @@ class MainActivity : FragmentActivity() {
                             }) { screen = Screen.Home }
                         }
                         Screen.Scan -> {
-                            BackHandler { screen = Screen.Home }
-                            ScanScreen(::handleText, { launch { pickQrImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }) { screen = Screen.Home }
+                            BackHandler { home() }
+                            ScanScreen(::handleText, { launch { pickQrImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }) { home() }
                         }
                         is Screen.Edit -> {
-                            BackHandler { screen = Screen.Home }
+                            BackHandler { home() }
                             val groups = groupsOf(Vault.entries)
                             key(s) { EditScreen(
                                 s.entry, s.fresh, groups,
@@ -483,7 +520,7 @@ class MainActivity : FragmentActivity() {
                                         // Symbol im Editor nicht geändert: was inzwischen dazukam (Logo aus dem Netz), bleibt
                                         if (it.id != e.id) it else if (e.icon == s.entry?.icon) e.copy(icon = it.icon) else e
                                     })
-                                    screen = Screen.Home
+                                    home()
                                 },
                                 onDelete = {
                                     val at = Vault.entries.indexOfFirst { it.id == s.entry?.id }
@@ -492,9 +529,23 @@ class MainActivity : FragmentActivity() {
                                     screen = Screen.Home
                                     if (old != null) show(t("Gelöscht", "Deleted"), t("Rückgängig", "Undo")) { Vault.undoDelete(old, at) }
                                 },
-                            ) { screen = Screen.Home } }
+                            ) { home() } }
                         }
                         Screen.BioOffer -> BioOfferScreen(bio) { screen = Screen.Home }
+                        Screen.Move -> {
+                            BackHandler { screen = Screen.Home }
+                            MoveScreen({ moving = it; home() }) { screen = Screen.Home }
+                        }
+                        is Screen.Guide -> {
+                            fun back() { moving = null; screen = Screen.Move }
+                            BackHandler { back() }
+                            MoveGuideScreen(
+                                s.app, Vault.entries, scan = { screen = Screen.Scan },
+                                image = { launch { pickQrImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
+                                file = { launch { openFile.launch(arrayOf("*/*")) } },
+                                open = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { show(t("Kein Browser gefunden", "No browser found"), null, null) } },
+                            ) { back() }
+                        }
                         Screen.Licenses -> {
                             BackHandler { screen = Screen.Settings }
                             LicensesScreen { screen = Screen.Settings }
@@ -512,6 +563,14 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+            }
+
+            if (Vault.unlocked) ask?.let { f ->
+                Confirm(
+                    t("Konten hinzufügen?", "Add accounts?"),
+                    t("Das kommt aus einem Link (Anzahl: ${f.entries.size}). Nur zustimmen, wenn du das gerade selbst gestartet hast.", "This comes from a link (number: ${f.entries.size}). Only agree if you just started this yourself."),
+                    t("Hinzufügen", "Add"), { ask = null; leaveUnlessEditing(); added(f) },
+                ) { ask = null }
             }
 
             // Erst nach dem Entsperren nach dem Sicherungs-Passwort fragen

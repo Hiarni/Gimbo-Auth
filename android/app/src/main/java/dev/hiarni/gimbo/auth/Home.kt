@@ -126,7 +126,7 @@ class HomeActions(
     val install: () -> Unit = {},
 )
 
-enum class AddWay { Scan, Image, Manual, Import }
+enum class AddWay { Scan, Image, Manual, Import, Move }
 
 /** Codes dürfen breiter stehen als andere Seiten: auf Tablets drei, vier Spalten. */
 private val HOME = 1200.dp
@@ -302,6 +302,7 @@ private fun Empty(add: (AddWay) -> Unit) = Centered({
     AuthButton(t("QR-Code scannen", "Scan QR code")) { add(AddWay.Scan) }
     AuthButton(t("Von Hand eingeben", "Enter manually"), primary = false) { add(AddWay.Manual) }
     AuthButton(t("Sicherung oder Export laden", "Load backup or export"), primary = false) { add(AddWay.Import) }
+    AuthButton(t("Von anderer App umziehen", "Move from another app"), primary = false) { add(AddWay.Move) }
 }
 
 @Composable
@@ -333,6 +334,7 @@ fun AddSheet(onDismiss: () -> Unit, onPick: (AddWay) -> Unit) {
                 Quad(AddWay.Image, Ic.Image, t("QR-Code aus Bild", "QR code from image"), t("Bildschirmfoto oder Foto mit dem Code", "Screenshot or photo of the code")),
                 Quad(AddWay.Manual, Ic.Keyboard, t("Von Hand eingeben", "Enter manually"), t("Mit dem Schlüssel, den der Dienst als Text zeigt", "With the key the service shows as text")),
                 Quad(AddWay.Import, Ic.Restore, t("Sicherung oder Export laden", "Load backup or export"), t("Gimbo Auth, Aegis, 2FAS, Bitwarden, Ente, Proton", "Gimbo Auth, Aegis, 2FAS, Bitwarden, Ente, Proton")),
+                Quad(AddWay.Move, Ic.Sort, t("Von anderer App umziehen", "Move from another app"), t("Anleitung für Google, Microsoft, Authy und weitere", "Guide for Google, Microsoft, Authy and more")),
             )) {
                 Card(onClick = { onPick(way) }, padding = 14.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
