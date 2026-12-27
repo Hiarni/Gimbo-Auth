@@ -72,6 +72,9 @@ class BackupTest {
         val e = Backup.readUris(json).entries.single()
         assertEquals(60, e.period)
         assertEquals(8, e.digits)
+        val masked = "{\"u\":\"otpauth:\\/\\/totp\\/A:b?secret\\u003dJBSWY3DPEHPK3PXP\\u0026digits=8\\u0026period=60\\u0026algorithm=SHA256\"}"
+        val m = Backup.readUris(masked).entries.single()
+        assertEquals(listOf("A", "b", "8", "60", "SHA256"), listOf(m.issuer, m.name, "${m.digits}", "${m.period}", m.algo))
         val csv = "x,otpauth://totp/C?period=30&secret=GEZDGNBVGY3TQOJQ,\n"
         assertEquals("GEZDGNBVGY3TQOJQ", Backup.readUris(csv).entries.single().secret)
     }
