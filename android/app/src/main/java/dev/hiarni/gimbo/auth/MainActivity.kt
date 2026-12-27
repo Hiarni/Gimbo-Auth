@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -278,8 +279,10 @@ class MainActivity : FragmentActivity() {
         }
 
         val pickQrImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            val from = screen
             if (uri != null) scope.launch {
-                val text = withContext(Dispatchers.Default) { loadBitmap(uri, 2000)?.let { Qr.fromBitmap(it) } }
+                val text = withContext(Dispatchers.Default) { loadBitmap(uri, ::sampleForQr)?.let { Qr.fromBitmap(it) } }
+                if (screen !== from) return@launch // inzwischen anderswo: einen offenen Editor nicht verdrängen
                 if (text == null) { screen = Screen.Home; show(t("Kein QR-Code im Bild gefunden", "No QR code found in the picture"), null, null) } else handleText(text)
             }
         }
@@ -287,7 +290,7 @@ class MainActivity : FragmentActivity() {
         val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val target = imageTarget
             if (uri != null && target != null) scope.launch {
-                val b64 = withContext(Dispatchers.Default) { loadBitmap(uri, 512)?.toIcon() }
+                val b64 = withContext(Dispatchers.Default) { loadBitmap(uri) { w, h -> sampleForSide(w, h, 512) }?.toIcon() }
                 if (b64 != null) target(b64) else show(t("Bild konnte nicht gelesen werden (SVG geht nicht, PNG/JPG/ICO schon)", "Couldn't read the picture (SVG doesn't work, PNG/JPG/ICO do)"), null, null)
             }
         }
@@ -453,7 +456,7 @@ class MainActivity : FragmentActivity() {
                         is Screen.Edit -> {
                             BackHandler { screen = Screen.Home }
                             val groups = Vault.entries.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
-                            EditScreen(
+                            key(s) { EditScreen(
                                 s.entry, s.fresh, groups,
                                 pickImage = { target -> imageTarget = target; launch { pickIcon.launch(arrayOf("image/*")) } },
                                 onSave = { e ->
@@ -471,7 +474,7 @@ class MainActivity : FragmentActivity() {
                                     screen = Screen.Home
                                     if (old != null) show(t("Gelöscht", "Deleted"), t("Rückgängig", "Undo")) { Vault.undoDelete(old, at) }
                                 },
-                            ) { screen = Screen.Home }
+                            ) { screen = Screen.Home } }
                         }
                         Screen.BioOffer -> BioOfferScreen(bio) { screen = Screen.Home }
                         Screen.Licenses -> {
@@ -507,7 +510,8 @@ class MainActivity : FragmentActivity() {
                 }) { restoreBytes = null }
             }
 
-            val sn = snack
+            // „Rückgängig“ wirkt nur bei offenem Tresor: über dem Sperrbildschirm nicht zeigen, die Zeit läuft erst danach
+            val sn = snack?.takeIf { it.action == null || Vault.unlocked }
             LaunchedEffect(sn) { if (sn != null) { delay(if (sn.action != null || sn.text.length > 60) 5000 else 3000); if (snack === sn) snack = null } }
             AnimatedVisibility(sn != null, Modifier.align(Alignment.BottomStart), enter = fadeIn(), exit = fadeOut()) {
                 if (sn != null) Row(
@@ -574,12 +578,11 @@ class MainActivity : FragmentActivity() {
         if (hasFocus) clipClearIfDue() // erst mit Fokus ist die Zwischenablage wieder lesbar
     }
 
-    /** Höchstens [max] Pixel an der längeren Seite, damit große Fotos keinen Speicher fressen. */
-    private fun loadBitmap(uri: Uri, max: Int): Bitmap? = runCatching {
+    /** Verkleinert laden, damit große Fotos keinen Speicher fressen. */
+    private fun loadBitmap(uri: Uri, sampleFor: (Int, Int) -> Int): Bitmap? = runCatching {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, o) }
-        var sample = 1
-        while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= max) sample *= 2
+        val sample = sampleFor(o.outWidth, o.outHeight)
         contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
     }.getOrNull()
 }
@@ -595,6 +598,20 @@ fun addedText(f: Found, n: Int): String {
     }
     return base + (if (f.skipped > 0) t(", ${f.skipped} nicht unterstützt", ", ${f.skipped} not supported") else "") +
         if (f.parts > 1) t(". Das war QR-Code ${f.part} von ${f.parts}, bitte alle scannen.", ". That was QR code ${f.part} of ${f.parts}, please scan them all.") else ""
+}
+
+/** Verkleinerung (Zweierpotenz), sodass die längere Seite nicht unter [max] fällt. */
+fun sampleForSide(w: Int, h: Int, max: Int): Int {
+    var s = 1
+    while (maxOf(w, h) / (s * 2) >= max) s *= 2
+    return s
+}
+
+/** Höchstens 8 Megapixel. Nach der Fläche, nicht der längeren Seite: sonst wird der QR-Code in langen Bildschirmfotos zu klein. */
+fun sampleForQr(w: Int, h: Int): Int {
+    var s = 1
+    while ((w / s).toLong() * (h / s) > 8_000_000) s *= 2
+    return s
 }
 
 /** Schutz gegen riesige Dateien beim Import. */

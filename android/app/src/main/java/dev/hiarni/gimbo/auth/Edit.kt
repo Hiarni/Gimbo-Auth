@@ -139,6 +139,7 @@ fun EditScreen(
 
     val save = {
         tried = true
+        if (hotp && !counterOk || !hotp && !periodOk) more = true // der Fehler steht unter „Erweitert“
         if (ok) onSave(draft)
     }
     // Handy quer: Speichern oben in der Kopfzeile, die Leiste unten nähme ein Viertel der Höhe
@@ -237,7 +238,7 @@ fun EditScreen(
                 Choice(ALGOS.map { it.replace("SHA", "SHA-") }, ALGOS.indexOf(algo)) { algo = ALGOS[it] }
                 Label(t("Stellen", "Digits"))
                 Choice(listOf("6", "7", "8"), listOf(6, 7, 8).indexOf(digits)) { digits = it + 6 }
-                if (hotp) Field(counter, { counter = it.filter(Char::isDigit) }, t("Zähler", "Counter"), keyboard = KeyboardOptions(keyboardType = KeyboardType.Number))
+                if (hotp) Field(counter, { counter = it.filter(Char::isDigit) }, t("Zähler", "Counter"), keyboard = KeyboardOptions(keyboardType = KeyboardType.Number), error = if (!counterOk) t("Zahl ab 0", "Number from 0") else null)
                 else Field(period, { period = it.filter(Char::isDigit).take(4) }, t("Gültig für (Sekunden)", "Valid for (seconds)"),
                     keyboard = KeyboardOptions(keyboardType = KeyboardType.Number), error = if (!periodOk) "1–3600" else null)
             }
