@@ -25,6 +25,11 @@ class WebIconTest {
         assertEquals("bbc.co.uk", WebIcon.base("www.bbc.co.uk"))
     }
 
+    @Test(timeout = 5000) fun praeparierteSeiteBremstNicht() {
+        assertEquals(emptyList<URL>(), WebIcon.links("<link ".repeat(64_000), URL("https://example.com/")))
+        assertEquals(emptyList<URL>(), WebIcon.links("<link " + "a".repeat(384_000), URL("https://example.com/")))
+    }
+
     @Test fun symboleAusDerSeite() {
         val html = """
             <html><head>

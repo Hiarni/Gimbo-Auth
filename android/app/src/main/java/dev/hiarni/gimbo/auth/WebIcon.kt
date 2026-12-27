@@ -44,10 +44,10 @@ object WebIcon {
         return if (n.length >= 3) "$n.com" else null
     }
 
-    /** Bestes zuerst (apple-touch-icon, dann Größe). Ohne SVG (kann Android nicht lesen), nur dieselbe Website. */
+    /** Länge begrenzt, damit eine präparierte Seite die Suche nicht minutenlang rechnen lässt. Bestes zuerst (apple-touch-icon, dann Größe). Ohne SVG (kann Android nicht lesen), nur dieselbe Website. */
     fun links(html: String, page: URL): List<URL> {
         val site = base(page.host)
-        val found = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE).findAll(html).mapNotNull { m ->
+        val found = Regex("<link\\b[^<>]{0,2000}>", RegexOption.IGNORE_CASE).findAll(html).mapNotNull { m ->
             val tag = m.value
             fun attr(name: String) = Regex("(?<![\\w-])$name\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOption.IGNORE_CASE).find(tag)
                 ?.groupValues?.let { it[2].ifEmpty { it[3] }.ifEmpty { it[4] } }?.replace("&amp;", "&")

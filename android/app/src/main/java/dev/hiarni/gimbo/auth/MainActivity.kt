@@ -231,6 +231,11 @@ class MainActivity : FragmentActivity() {
             if (unlocked && Vault.settings.updates) withContext(Dispatchers.IO) { Updater.checkIfDue(applicationContext) }
         }
         fun install() {
+            // Nach einem Fehlschlag erst neu suchen: die gemerkte Version kann auf GitHub schon ersetzt sein
+            if (Updater.state is UpdateState.Failed) {
+                scope.launch { withContext(Dispatchers.IO) { Updater.check(applicationContext) }; if (Updater.state is UpdateState.Available) install() }
+                return
+            }
             (Updater.state as? UpdateState.Confirm)?.let { c ->
                 expectReturn = true
                 runCatching { startActivity(c.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { expectReturn = false }
