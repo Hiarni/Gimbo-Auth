@@ -359,7 +359,12 @@ class MainActivity : FragmentActivity() {
         )
 
         /** Neuen Tresor anlegen; streikt der Schlüsselspeicher, melden statt abstürzen. */
-        suspend fun setUp(type: Vault.Lock = Vault.Lock.None, secret: CharArray? = null, replace: Boolean = false): Boolean = guarded({ Vault.create(type, secret, replace); true }) {
+        suspend fun setUp(type: Vault.Lock = Vault.Lock.None, secret: CharArray? = null, replace: Boolean = false): Boolean = guarded({
+            Vault.create(type, secret, replace)
+            // Während der PIN-Berechnung weggegangen: nicht im Hintergrund offen lassen (die Handy-Sperre meldet sich vor onStart)
+            if (secret != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) Vault.lock()
+            true
+        }) {
             show(t("Einrichten fehlgeschlagen. Starte das Handy neu und versuche es noch einmal.", "Setup failed. Restart the phone and try again."), null, null)
             false
         }

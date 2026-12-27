@@ -18,6 +18,17 @@ class VaultFilesTest {
         assertTrue(vaultExists(tmp.root))
     }
 
+    @Test fun schluesselnameUeberlebtDieSperrdatei() {
+        fun again(alias: String) = aliasOf(org.json.JSONObject(putAlias(org.json.JSONObject().put("type", "Pin"), alias, "geraet").toString()), "geraet")
+        assertEquals("geraet", again("geraet"))
+        assertEquals("geraet.17", again("geraet.17"))
+    }
+
+    @Test fun guardedSchlucktKeinenAbbruch() {
+        assertEquals("ersatz", guarded({ throw java.security.ProviderException("x") }) { "ersatz" })
+        org.junit.Assert.assertThrows(kotlinx.coroutines.CancellationException::class.java) { guarded<Unit>({ throw kotlinx.coroutines.CancellationException("weg") }) { } }
+    }
+
     @Test fun zweimalNeuBeginnenBehaeltBeide() {
         File(tmp.root, "vault.bin").writeText("eins"); File(tmp.root, "lock.json").writeText("l1")
         setAside(tmp.root, 1)

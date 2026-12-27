@@ -129,7 +129,7 @@ object Vault {
             JSONObject().put("type", type.name).put("salt", Crypt.b64(salt)).put("iter", PIN_ITER)
                 .put("pin", Crypt.b64(Crypt.seal(device, Crypt.seal(kek, key.encoded, AAD_PIN), AAD_PIN)))
         }
-        if (alias == DEVICE) json else json.put("alias", alias)
+        putAlias(json, alias, DEVICE)
     }
 
     fun openWithoutLock(): Boolean {
@@ -409,7 +409,7 @@ object Vault {
     private fun keyStore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
     /** Eigener Name nur nach „Neu beginnen“, sonst [DEVICE]. */
-    private fun alias() = lockJson.optString("alias", DEVICE)
+    private fun alias() = aliasOf(lockJson, DEVICE)
 
     private fun deviceKey(alias: String) = keyStore().getKey(alias, null) as? SecretKey
 
@@ -427,6 +427,11 @@ object Vault {
     }
 }
 
+/** Name des Geräteschlüssels in lock.json; ohne Angabe gilt [default]. Geht er verloren, ist der Tresor nicht mehr lesbar. */
+fun aliasOf(lock: JSONObject, default: String): String = lock.optString("alias", default)
+
+fun putAlias(lock: JSONObject, alias: String, default: String): JSONObject = if (alias == default) lock else lock.put("alias", alias)
+
 /** Fängt Fehler ab (der Schlüsselspeicher wirft auch ungeprüfte), aber nie den Abbruch der Coroutine. */
 inline fun <T> guarded(run: () -> T, fail: () -> T): T =
     try { run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { fail() }
@@ -439,7 +444,8 @@ fun vaultExists(dir: File) = File(dir, "vault.bin").exists() || File(dir, "vault
  * damit ein zweites Mal den ersten nicht überschreibt.
  */
 fun setAside(dir: File, stamp: Long) {
-    for (n in listOf("vault.bin", "vault.bin.bak", "lock.json", "lock.json.bak")) File(dir, n).let { if (it.exists()) it.renameTo(File(dir, "$n.$stamp.alt")) }
+    // Sperrdatei zuerst: endet die App dazwischen, bleibt es bei „nicht lesbar“, statt dass die Einrichtung sie überschreibt
+    for (n in listOf("lock.json", "lock.json.bak", "vault.bin", "vault.bin.bak")) File(dir, n).let { if (it.exists()) it.renameTo(File(dir, "$n.$stamp.alt")) }
 }
 
 /** PIN/Passwort ohne Geheimnis heißt keine Sperre. Außerhalb von [Vault], damit ein Unit-Test ohne Android auskommt. */
