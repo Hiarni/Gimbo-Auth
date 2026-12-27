@@ -446,7 +446,7 @@ fun SettingRow(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface)
-            if (sub.isNotEmpty()) Text(sub, fontSize = 12.sp, color = if (warn) Coral else c.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotEmpty()) Text(sub, fontSize = 12.sp, color = if (warn) Coral else c.onSurfaceVariant)
         }
         if (action != null) {
             Spacer(Modifier.width(8.dp))

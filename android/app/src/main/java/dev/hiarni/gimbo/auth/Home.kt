@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -349,6 +350,11 @@ fun AddSheet(onDismiss: () -> Unit, onPick: (AddWay) -> Unit) {
     }
 }
 
+/** Immer der ganze Code: wird es zu eng (8 Stellen, große Schrift), schrumpft er, statt nach der ersten Gruppe abzubrechen. */
+@Composable
+private fun CodeText(code: String, style: TextStyle) =
+    Text(code, style = style, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, style.fontSize, 0.5.sp))
+
 private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -390,7 +396,7 @@ fun EntryCard(e: Entry, s: Settings, clock: Clock, revealed: Boolean, a: HomeAct
                 Spacer(Modifier.height(12.dp * k))
                 Titles(e, s)
                 Spacer(Modifier.height(6.dp * k))
-                Text(shown, style = codeStyle, maxLines = 1)
+                CodeText(shown, codeStyle)
                 if (next != null) NextCode(next)
             } else Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(e, (if (compact) 34 else 46).dp * k)
@@ -399,12 +405,12 @@ fun EntryCard(e: Entry, s: Settings, clock: Clock, revealed: Boolean, a: HomeAct
                     Titles(e, s, compact)
                     if (!compact) {
                         Spacer(Modifier.height(4.dp))
-                        Text(shown, style = codeStyle, maxLines = 1)
+                        CodeText(shown, codeStyle)
                         if (next != null) NextCode(next)
                     }
                 }
                 if (compact) {
-                    Text(shown, style = codeStyle, maxLines = 1)
+                    Text(shown, style = codeStyle, maxLines = 1, softWrap = false)
                     Spacer(Modifier.width(10.dp))
                 }
                 Indicator(e, clock, left, a, k)
