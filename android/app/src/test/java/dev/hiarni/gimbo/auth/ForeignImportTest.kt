@@ -35,6 +35,18 @@ class ForeignImportTest {
         {"type":"steam","name":"s","issuer":"Steam","info":{"secret":"JBSWY3DPEHPK3PXP","algo":"SHA1","digits":5,"period":30}}]}""")
     private val aegisWant = listOf("Deno|ich|JBSWY3DPEHPK3PXP|false|SHA256|8|60|0|Arbeit|true", "|du|GEZDGNBVGY3TQOJQ|true|SHA1|6|30|7|Alt|false")
 
+    @Test fun kaputteDateienStuerzenNichtAb() {
+        val s = Import.source("""{"schemaVersion":4,"services":[],"groups":[1,null,"x"]}""".toByteArray())
+        assertEquals("2FAS", s.app)
+        assertEquals(0, s.read(none).entries.size)
+        // Tausende Passwort-Einträge: nach acht ist Schluss, statt stundenlang zu rechnen
+        val slot = """{"type":1,"key":"00","key_params":{"nonce":"00","tag":"00"},"salt":"00","n":16384,"r":8,"p":1}"""
+        val many = Import.source("""{"header":{"slots":[${List(5000) { slot }.joinToString(",")}],"params":{}},"db":"AA=="}""".toByteArray())
+        val start = System.nanoTime()
+        assertThrows(Exception::class.java) { many.read("x".toCharArray()) }
+        assertTrue((System.nanoTime() - start) / 1_000_000_000 < 60)
+    }
+
     @Test fun aegisOhnePasswort() {
         val s = Import.source(JSONObject().put("version", 1).put("header", JSONObject("""{"slots":null,"params":null}""")).put("db", aegisDb).toString().toByteArray())
         assertFalse(s.locked)

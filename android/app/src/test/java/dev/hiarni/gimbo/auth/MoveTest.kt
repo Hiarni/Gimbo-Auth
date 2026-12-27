@@ -10,8 +10,23 @@ class MoveTest {
     @Test fun hakenNurBeimRichtigenDienst() {
         assertEquals(listOf("github.com"), moved("GitHub"))
         assertEquals(listOf("dropbox.com"), moved("dropbox.com"))
-        assertEquals(listOf("account.live.com"), moved("Microsoft"))
+        assertEquals(emptyList<String>(), moved("Microsoft")) // privat oder Arbeit? Ohne Adresse unklar, also kein Haken
+        assertEquals(listOf("amazon.com"), moved("Amazon").map { it.replace("amazon.de", "amazon.com") })
+        assertEquals(emptyList<String>(), moved("Amazon Web Services"))
         assertEquals(emptyList<String>(), moved("Googleplex", "Box", ""))
+    }
+
+    @Test fun microsoftNurBeiPrivaterAdresse() {
+        fun host(name: String) = MOVE_SERVICES.filter { it.moved(listOf(Entry(issuer = "Microsoft", name = name, secret = "JBSWY3DPEHPK3PXP"))) }.map { it.host }
+        assertEquals(listOf("account.live.com"), host("ich@Outlook.de"))
+        assertEquals(emptyList<String>(), host("ich@firma.example"))
+    }
+
+    @Test fun linkZeigtWasDazukommt() {
+        val list = (1..7).map { Entry(issuer = "Dienst$it", name = "a\n\nb", secret = "JBSWY3DPEHPK3PXP") }
+        val lines = linkNames(list).lines()
+        assertEquals(6, lines.size) // Zeilenumbrüche aus dem Link verschieben nichts
+        assertTrue(lines[0].contains("Dienst1") && lines[5].contains("2"))
     }
 
     @Test fun nurHttps() = assertTrue(MOVE_SERVICES.all { it.url.startsWith("https://") } && MoveApp.entries.all { it.steps.size >= 2 })

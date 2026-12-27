@@ -81,21 +81,25 @@ enum class MoveApp(val title: String, val icon: String = "", val file: Boolean =
 }
 
 /** Dienst mit seiner Seite für die Zwei-Faktor-Anmeldung. [names]: so heißt er als Anbieter im Konto. */
-class MoveService(val title: String, val url: String, val names: List<String>, val note: String = "") {
+class MoveService(val title: String, val url: String, val names: List<String>, val note: String = "", val only: (Entry) -> Boolean = { true }) {
     val host get() = url.substringAfter("://").substringBefore('/').removePrefix("www.")
 
     /** Ganze Wörter, sonst gälte „Box“ auch bei „Dropbox“. */
-    fun moved(entries: List<Entry>) = names.isNotEmpty() && entries.any { e -> e.issuer.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).any { it in names } }
+    fun moved(entries: List<Entry>) = entries.any { e -> only(e) && e.issuer.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).any { it in names } }
 }
+
+private val PRIVATE_MAIL = Regex("@(outlook|hotmail|live|msn)\\.", RegexOption.IGNORE_CASE)
 
 // Nur Adressen, die nachweislich über die Anmeldung zur Sicherheitsseite führen
 val MOVE_SERVICES get() = listOf(
-    MoveService(t("Microsoft (privat)", "Microsoft (personal)"), "https://account.live.com/proofs/manage/additional", listOf("microsoft"), t("„Andere Authenticator-App“ wählen", "Choose “a different authenticator app”")),
-    // Ohne Haken: im Konto steht bei Arbeit und privat derselbe Anbieter
+    // Der Anbieter heißt privat und bei der Arbeit gleich: Haken nur bei einer Adresse, die sicher privat ist
+    MoveService(t("Microsoft (privat)", "Microsoft (personal)"), "https://account.live.com/proofs/manage/additional", listOf("microsoft"), t("„Andere Authenticator-App“ wählen", "Choose “a different authenticator app”")) {
+        PRIVATE_MAIL.containsMatchIn(it.name)
+    },
     MoveService(t("Microsoft (Arbeit, Schule)", "Microsoft (work, school)"), "https://mysignins.microsoft.com/security-info", emptyList(), t("„Andere Authenticator-App“ wählen, falls erlaubt", "Choose “a different authenticator app” if allowed")),
     MoveService("Google", "https://myaccount.google.com/two-step-verification/authenticator", listOf("google", "gmail")),
     MoveService("GitHub", "https://github.com/settings/security", listOf("github")),
-    MoveService("Amazon", t("https://www.amazon.de/a/settings/approval", "https://www.amazon.com/a/settings/approval"), listOf("amazon")),
+    MoveService("Amazon", t("https://www.amazon.de/a/settings/approval", "https://www.amazon.com/a/settings/approval"), listOf("amazon")) { !it.issuer.contains("web services", true) },
     MoveService("PayPal", "https://www.paypal.com/myaccount/security/", listOf("paypal")),
     MoveService("Instagram", "https://accountscenter.instagram.com/password_and_security/two_factor", listOf("instagram")),
     MoveService("Dropbox", "https://www.dropbox.com/account/security", listOf("dropbox")),

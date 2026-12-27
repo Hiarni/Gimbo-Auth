@@ -33,7 +33,8 @@ object Import {
         if (db != null) return Source("Aegis", false) { aegisEntries(db) }
         return Source("Aegis", true) { pw ->
             val header = o.getJSONObject("header")
-            val master = objects(header.getJSONArray("slots")).filter { it.optInt("type") == 1 }.firstNotNullOf { slot ->
+            // Höchstens 8 Passwörter probieren: jedes kostet Rechenzeit, und die Zahl steht in der Datei
+            val master = objects(header.getJSONArray("slots")).filter { it.optInt("type") == 1 }.take(8).firstNotNullOf { slot ->
                 val key = scrypt(pw, hex(slot.getString("salt")), slot.getInt("n"), slot.getInt("r"), slot.getInt("p"), 32)
                 runCatching { gcm(key, slot.getJSONObject("key_params"), hex(slot.getString("key"))) }.getOrNull()
             }
@@ -75,7 +76,7 @@ object Import {
 
     // Gemeinsames
 
-    private fun objects(a: JSONArray) = (0 until a.length()).map { a.getJSONObject(it) }
+    private fun objects(a: JSONArray) = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
 
     /** Ein unlesbares Konto (Steam, unbekanntes Verfahren) wird gezählt und hält die anderen nicht auf. */
     private fun collect(a: JSONArray, read: (JSONObject) -> Entry): Found {

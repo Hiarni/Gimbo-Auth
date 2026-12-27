@@ -362,7 +362,7 @@ class MainActivity : FragmentActivity() {
                     runCatching { contentResolver.openInputStream(uri)!!.use { it.readNBytesCompat(5 shl 20) } }.getOrNull()
                 }
                 // Erkennen und Lesen neben der Oberfläche: Dateien dürfen einige MB haben
-                val src = bytes?.let { withContext(Dispatchers.Default) { Import.source(it) } }
+                val src = bytes?.let { withContext(Dispatchers.Default) { runCatching { Import.source(it) }.getOrNull() } }
                 when {
                     src == null -> show(t("Datei konnte nicht gelesen werden", "Couldn't read the file"), null, null)
                     src.locked -> { restoreWrong = false; restore = src }
@@ -572,7 +572,7 @@ class MainActivity : FragmentActivity() {
             if (Vault.unlocked) ask?.let { f ->
                 Confirm(
                     t("Konten hinzufügen?", "Add accounts?"),
-                    t("Das kommt aus einem Link (Anzahl: ${f.entries.size}). Nur zustimmen, wenn du das gerade selbst gestartet hast.", "This comes from a link (number: ${f.entries.size}). Only agree if you just started this yourself."),
+                    linkNames(f.entries) + "\n\n" + t("Das kommt aus einem Link. Nur zustimmen, wenn du das gerade selbst gestartet hast.", "This comes from a link. Only agree if you just started this yourself."),
                     t("Hinzufügen", "Add"), { ask = null; leaveUnlessEditing(); added(f) },
                 ) { ask = null }
             }
@@ -667,6 +667,11 @@ class MainActivity : FragmentActivity() {
         contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
     }.getOrNull()
 }
+
+/** Welche Konten ein Link mitbringt, damit man vor dem Zustimmen sieht, was dazukommt. */
+fun linkNames(list: List<Entry>, max: Int = 5): String =
+    list.take(max).joinToString("\n") { e -> "• " + listOf(e.title, e.sub).filter { it.isNotBlank() }.joinToString(", ") { it.replace(Regex("\\s+"), " ").take(40) } } +
+        if (list.size > max) t("\nund ${list.size - max} weitere", "\nand ${list.size - max} more") else ""
 
 /** Was beim Hinzufügen herauskam: [n] neue Konten, dazu Übergangenes und bei Google-Exporten die noch fehlenden QR-Codes. */
 fun addedText(f: Found, n: Int): String {
