@@ -263,18 +263,19 @@ fun BackupPasswordDialog(change: Boolean, onClose: () -> Unit) {
 }
 
 @Composable
-fun RestorePasswordDialog(wrong: Boolean, busy: Boolean, onOk: (CharArray) -> Unit, onCancel: () -> Unit) {
+fun RestorePasswordDialog(app: String, wrong: Boolean, busy: Boolean, onOk: (CharArray) -> Unit, onCancel: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var p by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!busy) onCancel() },
         modifier = Modifier.fieldDialog(), properties = FieldDialog,
         shape = RoundedCornerShape(28.dp), containerColor = c.surface,
-        title = { Text(t("Sicherung öffnen", "Open backup"), fontWeight = FontWeight.SemiBold) },
+        title = { Text(if (app.isEmpty()) t("Sicherung öffnen", "Open backup") else t("Export aus $app öffnen", "Open $app export"), fontWeight = FontWeight.SemiBold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("Das Sicherungs-Passwort von damals eingeben.", "Enter the backup password used back then."), fontSize = 13.sp, color = c.onSurfaceVariant)
-                Field(p, { p = it }, t("Sicherungs-Passwort", "Backup password"), secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
+                Text(if (app.isEmpty()) t("Das Sicherungs-Passwort von damals eingeben.", "Enter the backup password used back then.")
+                    else t("Das Passwort eingeben, mit dem $app die Datei verschlüsselt hat.", "Enter the password $app used to encrypt the file."), fontSize = 13.sp, color = c.onSurfaceVariant)
+                Field(p, { p = it }, if (app.isEmpty()) t("Sicherungs-Passwort", "Backup password") else t("Passwort", "Password"), secret = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
                     error = if (wrong) t("Falsches Passwort oder beschädigte Datei", "Wrong password or damaged file") else null, onDone = { if (p.isNotEmpty() && !busy) onOk(p.toCharArray()) })
                 if (busy) CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }

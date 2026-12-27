@@ -40,6 +40,8 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 
 **Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* und den QR-Code scannen. Bei vielen Konten zeigt Google mehrere Codes: alle nacheinander scannen.
 
+**Umzug von anderen Apps:** dort die Konten in eine Datei exportieren und in Gimbo Auth über *+ › Sicherung oder Export laden* öffnen. Aegis und 2FAS gehen auch mit Passwort; Bitwarden, Ente und Proton bitte ohne Passwort exportieren und die Datei danach löschen. Microsoft Authenticator und Authy haben keinen Export: dort die Zwei-Faktor-Anmeldung bei jedem Dienst neu einrichten und den alten Eintrag erst löschen, wenn der neue Code funktioniert.
+
 > Play Protect warnt: *Trotzdem installieren*. Gimbo Auth kommt nicht aus dem Play Store; die APK ist mit dem Gimbo-Schlüssel signiert.
 
 ## Funktionen
@@ -52,7 +54,7 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 | **Aussehen** | Logo automatisch, gesucht oder von der Website des Dienstes; sonst Farbe, Symbol, Emoji oder eigenes Bild |
 | **Sperre** | PIN, Passwort, Fingerabdruck oder Handy-Sperre (auch Gesicht); sperrt sofort oder nach bis zu 15 Minuten |
 | **Sicherung** | Jetzt oder nach jeder Änderung, lokal oder in jede Cloud-App; Wiederherstellen ohne Doppelte |
-| **Import** | Gimbo-Auth-Sicherung, Google Authenticator, otpauth-Listen aus Aegis, 2FAS, Bitwarden |
+| **Import** | Gimbo-Auth-Sicherung, Google Authenticator, Aegis und 2FAS (auch mit Passwort), Bitwarden, Ente, Proton, otpauth-Listen |
 
 ## Was geht, was nicht
 

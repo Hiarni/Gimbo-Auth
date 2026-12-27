@@ -331,7 +331,7 @@ fun AddSheet(onDismiss: () -> Unit, onPick: (AddWay) -> Unit) {
                 Quad(AddWay.Scan, Ic.Qr, t("QR-Code scannen", "Scan QR code"), t("Mit der Kamera, auch Exporte aus Google Authenticator", "With the camera, also exports from Google Authenticator")),
                 Quad(AddWay.Image, Ic.Image, t("QR-Code aus Bild", "QR code from image"), t("Bildschirmfoto oder Foto mit dem Code", "Screenshot or photo of the code")),
                 Quad(AddWay.Manual, Ic.Keyboard, t("Von Hand eingeben", "Enter manually"), t("Mit dem Schlüssel, den der Dienst als Text zeigt", "With the key the service shows as text")),
-                Quad(AddWay.Import, Ic.Restore, t("Sicherung oder Export laden", "Load backup or export"), t("Gimbo-Auth-Sicherung oder otpauth-Liste anderer Apps", "Gimbo Auth backup or otpauth list from other apps")),
+                Quad(AddWay.Import, Ic.Restore, t("Sicherung oder Export laden", "Load backup or export"), t("Gimbo Auth, Aegis, 2FAS, Bitwarden, Ente, Proton", "Gimbo Auth, Aegis, 2FAS, Bitwarden, Ente, Proton")),
             )) {
                 Card(onClick = { onPick(way) }, padding = 14.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

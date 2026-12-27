@@ -213,7 +213,7 @@ class MainActivity : FragmentActivity() {
         var screen by remember { mutableStateOf<Screen>(Screen.Home) }
         var snack by remember { mutableStateOf<Snack?>(null) }
         var broken by remember { mutableStateOf(false) }
-        var restoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+        var restore by remember { mutableStateOf<Source?>(null) }
         var restoreWrong by remember { mutableStateOf(false) }
         var restoreBusy by remember { mutableStateOf(false) }
         var imageTarget by remember { mutableStateOf<((String) -> Unit)?>(null) }
@@ -322,10 +322,16 @@ class MainActivity : FragmentActivity() {
                 val bytes = withContext(Dispatchers.IO) {
                     runCatching { contentResolver.openInputStream(uri)!!.use { it.readNBytesCompat(5 shl 20) } }.getOrNull()
                 }
+                // Erkennen und Lesen neben der Oberfläche: Dateien dürfen einige MB haben
+                val src = bytes?.let { withContext(Dispatchers.Default) { Import.source(it) } }
                 when {
-                    bytes == null -> show(t("Datei konnte nicht gelesen werden", "Couldn't read the file"), null, null)
-                    Backup.isBackup(bytes) -> { restoreWrong = false; restoreBytes = bytes }
-                    else -> { leaveUnlessEditing(); added(Backup.readUris(String(bytes))) }
+                    src == null -> show(t("Datei konnte nicht gelesen werden", "Couldn't read the file"), null, null)
+                    src.locked -> { restoreWrong = false; restore = src }
+                    else -> {
+                        val found = withContext(Dispatchers.Default) { runCatching { src.read(CharArray(0)) }.getOrDefault(Found(emptyList())) }
+                        leaveUnlessEditing()
+                        added(found)
+                    }
                 }
             }
         }
@@ -509,17 +515,17 @@ class MainActivity : FragmentActivity() {
             }
 
             // Erst nach dem Entsperren nach dem Sicherungs-Passwort fragen
-            if (Vault.unlocked) restoreBytes?.let { bytes ->
-                RestorePasswordDialog(restoreWrong, restoreBusy, { pw ->
+            if (Vault.unlocked) restore?.let { src ->
+                RestorePasswordDialog(src.app, restoreWrong, restoreBusy, { pw ->
                     restoreBusy = true
                     scope.launch {
-                        val list = withContext(Dispatchers.Default) { runCatching { Backup.read(bytes, pw) }.getOrNull() }
+                        val found = withContext(Dispatchers.Default) { runCatching { src.read(pw) }.getOrNull() }
                         pw.fill(' ')
                         restoreBusy = false
-                        if (list == null) restoreWrong = true
-                        else { restoreBytes = null; leaveUnlessEditing(); added(Found(list)) }
+                        if (found == null) restoreWrong = true
+                        else { restore = null; leaveUnlessEditing(); added(found) }
                     }
-                }) { restoreBytes = null }
+                }) { restore = null }
             }
 
             // „Rückgängig“ wirkt nur bei offenem Tresor: über dem Sperrbildschirm nicht zeigen, die Zeit läuft erst danach

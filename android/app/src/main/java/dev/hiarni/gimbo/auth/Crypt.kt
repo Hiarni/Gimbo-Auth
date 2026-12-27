@@ -84,14 +84,15 @@ object Backup {
         return Entry.listFromJson(JSONObject(String(plain)).getJSONArray("entries"))
     }
 
-    /** Export anderer Apps (Aegis, 2FAS, Bitwarden als „Klartext/URI“). */
+    /** Listen mit otpauth-Adressen: Bitwarden, Ente, Proton und jede App mit „Klartext/URI“. Aegis und 2FAS: [Import]. */
     fun readUris(text: String): Found {
         // In JSON und CSV stehen Anführungszeichen und Trenner direkt hinter der Adresse
         // Manche JSON-Schreiber maskieren &, = und /; ohne Auflösen endete die Adresse dort, mit falschen Codes
         val plain = text.replace("\\u0026", "&").replace("\\u003d", "=", true).replace("\\/", "/")
         val all = Regex("otpauth(-migration)?://[^\\s\"<>\\\\]+").findAll(plain)
             .map { m -> runCatching { OtpUri.parse(m.value.trimEnd(',', ';')) }.getOrDefault(Found(emptyList(), 1)) }.toList()
-        return Found(all.flatMap { it.entries }, all.sumOf { it.skipped })
+        // Bitwarden und Proton schreiben Steam-Konten als steam://; die gehen hier nicht, sollen aber mitgezählt werden
+        return Found(all.flatMap { it.entries }, all.sumOf { it.skipped } + Regex("steam://[A-Za-z2-7]+").findAll(plain).count())
     }
 
     /** Gleiches Geheimnis und gleicher Typ = schon vorhanden. */

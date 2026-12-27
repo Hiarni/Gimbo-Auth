@@ -166,7 +166,8 @@ object OtpUri {
         val name = if (':' in label) label.substringAfter(':').trim() else label
         val algo = (q["algorithm"] ?: "SHA1").uppercase().let { if (it in ALGOS) it else throw IllegalArgumentException("algorithm") }
         return Entry(
-            issuer = q["issuer"]?.trim()?.ifBlank { null } ?: labelIssuer, name = name, secret = secret,
+            // Ente schreibt „Air+Canada“ für „Air Canada“; ein echtes Plus (auch im Namen vor dem Doppelpunkt) bleibt
+            issuer = q["issuer"]?.trim()?.ifBlank { null }?.let { if (it.replace('+', ' ') == labelIssuer) labelIssuer else it } ?: labelIssuer, name = name, secret = secret,
             hotp = type == "hotp", algo = algo,
             // Fehlt der Wert, gilt der Standard; ein unlesbarer ist ein Fehler, sonst käme still ein falscher Code heraus
             digits = (q["digits"]?.ifBlank { null }?.trim()?.toInt() ?: 6).also { require(it in 6..10) { "digits" } },
