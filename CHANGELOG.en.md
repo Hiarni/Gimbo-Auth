@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.0.1
+
+- Logos of Discord, Coinbase, Epic Games, Ubisoft and many more are drawn correctly
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Display-14B8A6?style=flat-square" alt="Display"></picture> | About 200 of the built-in logos were distorted, now all have the right shape |
+
+</details>
+
 ## 1.0.0
 
 - Moving guide: step by step from Google, Microsoft, Authy, Aegis, 2FAS, Bitwarden, Proton and Ente

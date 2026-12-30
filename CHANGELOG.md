@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.0.1
+
+- Logos von Discord, Coinbase, Epic Games, Ubisoft und vielen weiteren werden richtig gezeichnet
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Auth@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Darstellung-14B8A6?style=flat-square" alt="Darstellung"></picture> | Rund 200 der eingebauten Logos waren verzerrt, jetzt stimmt bei allen die Form |
+
+</details>
+
 ## 1.0.0
 
 - Umzugshilfe: Schritt für Schritt von Google, Microsoft, Authy, Aegis, 2FAS, Bitwarden, Proton und Ente
