@@ -1,5 +1,6 @@
 package dev.hiarni.gimbo.auth
 
+import androidx.compose.ui.graphics.vector.PathParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -51,5 +52,29 @@ class BrandsTest {
         assertNull(e("Steam", "l:").brand())
         assertEquals("discord", e("Irgendwas", "b:discord").brand()?.slug)
         assertNull(e("Steam", "g:game").brand())
+    }
+
+    /** Compose liest zusammengeschriebene Bogen-Schalter („0 00-4.8“) falsch: jeder Pfad muss dasselbe ergeben wie mit lauter einzelnen Zahlen. */
+    @Test fun alleLogosRichtigGelesen() {
+        val number = Regex("[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?")
+        fun spaced(path: String) = Regex("([MLHVCSQTAZ])([^MLHVCSQTAZ]*)", RegexOption.IGNORE_CASE).replace(path) { m ->
+            val (cmd, args) = m.destructured
+            val out = mutableListOf<String>()
+            var i = 0
+            while (true) {
+                while (i < args.length && (args[i].isWhitespace() || args[i] == ',')) i++
+                if (i == args.length) break
+                val flag = cmd in "Aa" && out.size % 7 in 3..4
+                val n = if (flag) args.substring(i, i + 1).also { require(it in "01") } else requireNotNull(number.matchAt(args, i)).value
+                out += n
+                i += n.length
+            }
+            "$cmd ${out.joinToString(" ")} "
+        }
+        fun nodes(path: String) = runCatching { PathParser().parsePathString(path).toNodes() }.getOrNull()
+        val slugs = File("src/main/assets/brands/index.tsv").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.substringBefore('\t') }
+        assertTrue(slugs.size > 3000)
+        val wrong = slugs.filter { slug -> Brands.path(slug)!!.let { nodes(it) == null || nodes(it) != nodes(spaced(it)) } }
+        assertEquals("${wrong.size} Logos falsch: ${wrong.take(10)}", 0, wrong.size)
     }
 }
