@@ -86,10 +86,10 @@ class PhoneShots {
         return listOf(
             e("GitHub", "hiarni", "JBSWY3DPEHPK3PXP", t("Arbeit", "Work"), pinned = true),
             e("Google", "max.muster@example.com", "GEZDGNBVGY3TQOJQ", t("Privat", "Personal")),
-            e("Heimserver", "admin", "MFRGGZDFMZTWQ2LK", t("Privat", "Personal"), icon = "i:${picture()}"),
+            e(t("Heimserver", "Home server"), "admin", "MFRGGZDFMZTWQ2LK", t("Privat", "Personal"), icon = "i:${picture()}"),
             e(t("Meine Bank", "My bank"), "max.muster", "KRSXG5CTMVRXEZLU", t("Finanzen", "Finance"), 6, "g:bank"),
             e("Microsoft", "max@firma.example", "ONSWG4TFORXXK3TP", t("Arbeit", "Work"), 8, "g:work"),
-            e("Steam", "maxplays", "NBSWY3DPO5XXE3DE", t("Privat", "Personal")),
+            e("Twitch", "maxplays", "NBSWY3DPO5XXE3DE", t("Privat", "Personal")),
             e("Nextcloud", "max", "MZXW6YTBOI", t("Privat", "Personal")),
             e("VPN", t("Büro", "Office"), "GEZDGNBVGY3TQOJQGEZDGNBV", t("Arbeit", "Work"), 1, "g:key", hotp = true),
         )
@@ -102,7 +102,7 @@ class PhoneShots {
     /** Nur zum Ansehen (nicht in der README): Größen klein, normal, groß als Liste und Kacheln, nach build/. */
     @Test fun groessen() {
         Brands.opener = { File("src/main/assets/brands", it).inputStream() }
-        listOf("github", "google", "steam", "nextcloud").forEach { logo(it) }
+        listOf("github", "google", "twitch", "nextcloud").forEach { logo(it) }
         Locale.setDefault(Locale.GERMAN)
         val list = sample()
         val clock = Clock(1_765_432_812_000L)
@@ -120,7 +120,7 @@ class PhoneShots {
 
     private fun shoot(locale: Locale, file: String) {
         Brands.opener = { File("src/main/assets/brands", it).inputStream() }
-        listOf("github", "google", "steam", "nextcloud").forEach { logo(it) } // vorab, sonst lädt die Oberfläche sie erst nach dem Bild
+        listOf("github", "google", "twitch", "nextcloud").forEach { logo(it) } // vorab, sonst lädt die Oberfläche sie erst nach dem Bild
         Locale.setDefault(locale)
         val list = sample()
         val clock = Clock(1_765_432_812_000L) // noch 18 s bis zum nächsten Code

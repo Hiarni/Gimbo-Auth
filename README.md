@@ -50,10 +50,10 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 
 | Bereich | Was es tut |
 |---|---|
-| **Hinzufügen** | QR-Code per Kamera oder aus einem Bild, Schlüssel von Hand, Export aus Google Authenticator |
-| **Codes** | TOTP und HOTP, SHA-1/256/512, 6 bis 10 Stellen; Tippen kopiert, kurz vor Ablauf steht der nächste Code darunter |
+| **Hinzufügen** | QR-Code per Kamera oder aus einem Bild, Einrichtungs-Link (`otpauth://`), Schlüssel von Hand, Export aus Google Authenticator |
+| **Codes** | TOTP und HOTP, SHA-1/256/512, 6 bis 10 Stellen; Tippen kopiert, kurz vor Ablauf steht der nächste Code darunter; auf Wunsch verborgen bis zum Antippen |
 | **Übersicht** | Liste, kompakt oder Kacheln in drei Größen; eigene Reihenfolge, A–Z oder häufig genutzt; Gruppen, Suche, Anheften; quer und auf Tablets mehrspaltig |
-| **Aussehen** | Logo automatisch, gesucht oder von der Website des Dienstes; sonst Farbe, Symbol, Emoji oder eigenes Bild |
+| **Aussehen** | Logo automatisch, gesucht oder von der Website des Dienstes; sonst Farbe, Symbol, Emoji oder eigenes Bild; hell, dunkel oder wie das Handy |
 | **Sperre** | PIN, Passwort, Fingerabdruck oder Handy-Sperre (auch Gesicht); sperrt sofort oder nach bis zu 15 Minuten |
 | **Sicherung** | Jetzt oder nach jeder Änderung, lokal oder in jede Cloud-App; Wiederherstellen ohne Doppelte |
 | **Umzugshilfe** | Schritt für Schritt von Google, Microsoft, Authy, Aegis, 2FAS, Bitwarden, Proton und Ente |
@@ -73,10 +73,10 @@ Deine Codes hängen nur an Uhrzeit und Schlüssel: Es gibt keinen Server, der au
 
 - Alle Konten AES-256-GCM-verschlüsselt, der Schlüssel im Sicherheitschip. Die PIN (PBKDF2, 120.000 Runden) ist zusätzlich an den Chip gebunden und lässt sich darum nicht am PC durchprobieren; ab dem 5. Fehlversuch wächst die Wartezeit.
 - Fingerabdruck nur über sichere Sensoren; kommt am Handy ein neuer dazu, schaltet sich das Entsperren per Finger ab.
-- Keine Bildschirmfotos; kopierte Codes sind als vertraulich markiert und nach 60 Sekunden wieder aus der Zwischenablage.
+- Bildschirmfotos sind gesperrt, bis du sie in den Einstellungen erlaubst; kopierte Codes sind als vertraulich markiert und nach 60 Sekunden wieder aus der Zwischenablage.
 - Sicherungen mit eigenem Passwort (PBKDF2, 310.000 Runden); eine veränderte Datei wird abgelehnt.
 - Updates werden nur installiert, wenn Gimbo-Signatur und Prüfsumme passen.
-- Die App spricht nur mit GitHub (Update-Suche, abschaltbar) und, wenn du ein Logo laden lässt, mit der Website dieses Dienstes. Konten, Schlüssel und Codes gehen nie ins Netz.
+- Die App spricht nur mit GitHub (Update-Suche, abschaltbar) und, wenn du ein Logo laden lässt, mit der Website dieses Dienstes. Seiten aus der Umzugshilfe öffnen sich im Browser. Konten, Schlüssel und Codes gehen nie ins Netz.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Auth"></p>
 

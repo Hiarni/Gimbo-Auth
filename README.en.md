@@ -50,10 +50,10 @@ For GitHub, Google, Microsoft, your bank and anything that asks for an "authenti
 
 | Area | What it does |
 |---|---|
-| **Adding** | QR code by camera or from a picture, key by hand, export from Google Authenticator |
-| **Codes** | TOTP and HOTP, SHA-1/256/512, 6 to 10 digits; tap copies, shortly before expiry the next code shows below |
+| **Adding** | QR code by camera or from a picture, setup link (`otpauth://`), key by hand, export from Google Authenticator |
+| **Codes** | TOTP and HOTP, SHA-1/256/512, 6 to 10 digits; tap copies, shortly before expiry the next code shows below; hidden until tapped if you like |
 | **Overview** | List, compact or tiles in three sizes; own order, A–Z or most used; groups, search, pinning; several columns in landscape and on tablets |
-| **Look** | Logo automatic, searched or from the service's website; otherwise color, symbol, emoji or your own picture |
+| **Look** | Logo automatic, searched or from the service's website; otherwise color, symbol, emoji or your own picture; light, dark or like the phone |
 | **Lock** | PIN, password, fingerprint or phone lock (face too); locks at once or after up to 15 minutes |
 | **Backup** | Now or after every change, locally or to any cloud app; restore without duplicates |
 | **Moving guide** | Step by step from Google, Microsoft, Authy, Aegis, 2FAS, Bitwarden, Proton and Ente |
@@ -73,10 +73,10 @@ Your codes depend only on the time and the key: there is no server that could fa
 
 - All accounts AES-256-GCM encrypted, the key in the security chip. The PIN (PBKDF2, 120,000 rounds) is also bound to the chip, so it can't be tried out on a PC; from the 5th wrong try on, the waiting time grows.
 - Fingerprint only through secure sensors; if a new one is added to the phone, unlocking by finger turns itself off.
-- No screenshots; copied codes are marked as sensitive and leave the clipboard after 60 seconds.
+- Screenshots are blocked until you allow them in the settings; copied codes are marked as sensitive and leave the clipboard after 60 seconds.
 - Backups with your own password (PBKDF2, 310,000 rounds); a changed file is rejected.
 - Updates are installed only if the Gimbo signature and the checksum match.
-- The app talks only to GitHub (update check, can be turned off) and, if you let it load a logo, to that service's website. Accounts, keys and codes never go online.
+- The app talks only to GitHub (update check, can be turned off) and, if you let it load a logo, to that service's website. Pages from the moving guide open in the browser. Accounts, keys and codes never go online.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Auth"></p>
 
