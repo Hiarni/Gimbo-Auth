@@ -38,11 +38,13 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 2. Beim ersten Start **PIN** (empfohlen), **Fingerabdruck oder Gesicht**, **Passwort** oder **ohne Sperre** wählen.
 3. Beim Dienst die Zwei-Faktor-Anmeldung einschalten, **+** › **QR-Code scannen**. Danach in den Einstellungen ein Sicherungs-Passwort festlegen und sichern.
 
-**Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* und den QR-Code scannen. Bei vielen Konten zeigt Google mehrere Codes: alle nacheinander scannen.
+**Umzug von Google Authenticator:** dort *Konten übertragen › Konten exportieren* und den QR-Code scannen. Bei vielen Konten zeigt Google mehrere Codes: alle nacheinander scannen, Gimbo Auth sagt nach jedem, der wievielte es war.
 
 **Umzug von anderen Apps:** dort die Konten in eine Datei exportieren und in Gimbo Auth über *+ › Sicherung oder Export laden* öffnen. Aegis und 2FAS gehen auch mit Passwort; Bitwarden, Ente und Proton bitte ohne Passwort exportieren und die Datei danach löschen. Microsoft Authenticator und Authy haben keinen Export: Unter *+ › Von anderer App umziehen* führt Gimbo Auth Dienst für Dienst durch das neue Einrichten, öffnet die passende Sicherheitsseite und hakt ab, was schon da ist.
 
 **Einrichten am selben Handy:** Zeigt ein Dienst statt des QR-Codes einen Einrichtungs-Link (`otpauth://`), öffnet Gimbo Auth ihn direkt. Gespeichert wird erst, wenn du zustimmst.
+
+<p align="center"><img src="docs/umzug.png" width="900" alt="Willkommen, Konto hinzufügen, Umzugshilfe, Umzug von Microsoft Dienst für Dienst"></p>
 
 > Play Protect warnt: *Trotzdem installieren*. Gimbo Auth kommt nicht aus dem Play Store; die APK ist mit dem Gimbo-Schlüssel signiert.
 
@@ -50,14 +52,22 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 
 | Bereich | Was es tut |
 |---|---|
-| **Hinzufügen** | QR-Code per Kamera oder aus einem Bild, Einrichtungs-Link (`otpauth://`), Schlüssel von Hand, Export aus Google Authenticator |
-| **Codes** | TOTP und HOTP, SHA-1/256/512, 6 bis 10 Stellen; Tippen kopiert, kurz vor Ablauf steht der nächste Code darunter; auf Wunsch verborgen bis zum Antippen |
-| **Übersicht** | Liste, kompakt oder Kacheln in drei Größen; eigene Reihenfolge, A–Z oder häufig genutzt; Gruppen, Suche, Anheften; quer und auf Tablets mehrspaltig |
-| **Aussehen** | Logo automatisch, gesucht oder von der Website des Dienstes; sonst Farbe, Symbol, Emoji oder eigenes Bild; hell, dunkel oder wie das Handy |
+| **Hinzufügen** | QR-Code per Kamera (mit Licht) oder aus einem Bild, Einrichtungs-Link (`otpauth://`), Schlüssel von Hand, Export aus Google Authenticator |
+| **Codes** | TOTP und HOTP, SHA-1/256/512, 6 bis 10 Stellen; Tippen kopiert; in den letzten 5 Sekunden steht der nächste Code darunter (abschaltbar); auf Wunsch verborgen bis zum Antippen |
+| **Übersicht** | Liste, kompakt oder Kacheln in drei Größen; eigene Reihenfolge durch Ziehen, A–Z oder häufig genutzt; Gruppen und Suche; Kontoname ausblendbar |
+| **Langer Druck** | Code kopieren, bearbeiten, oben halten oder löschen; Gelöschtes holt *Rückgängig* gleich danach zurück |
+| **Aussehen** | Logo automatisch, gesucht oder von der Website des Dienstes; sonst Farbe, Symbol, Emoji oder eigenes Bild; fehlende Logos neuer Konten auf Wunsch automatisch laden; hell, dunkel oder wie das Handy |
+| **Quer und Tablet** | Codes in mehreren Spalten, Seiten mittig, Abstand zu Notch und Kamera-Loch |
+| **Bedienungshilfen** | Mit TalkBack und großer Schrift bedienbar |
 | **Sperre** | PIN, Passwort, Fingerabdruck oder Handy-Sperre (auch Gesicht); sperrt sofort oder nach bis zu 15 Minuten |
-| **Sicherung** | Jetzt oder nach jeder Änderung, lokal oder in jede Cloud-App; Wiederherstellen ohne Doppelte |
+| **Sicherung** | Jetzt oder nach jeder Änderung, lokal oder in jede Cloud-App; die Einstellungen zeigen, wann zuletzt gesichert wurde und ob es geklappt hat; Wiederherstellen ohne Doppelte |
 | **Umzugshilfe** | Schritt für Schritt von Google, Microsoft, Authy, Aegis, 2FAS, Bitwarden, Proton und Ente |
 | **Import** | Gimbo-Auth-Sicherung, Google Authenticator, Aegis und 2FAS (auch mit Passwort), Bitwarden, Ente, Proton, otpauth-Listen |
+| **Updates** | Suche beim Öffnen, höchstens alle 3 Stunden und abschaltbar, oder von Hand; zeigt vorher, was neu ist; der ganze Changelog steht in den Einstellungen |
+
+<p align="center"><img src="docs/mehr.png" width="900" alt="Nächster Code kurz vor Ablauf, Anordnen, Einstellungen zu Darstellung und Sicherung"></p>
+
+<p align="center"><img src="docs/quer.png" width="900" alt="Übersicht auf dem Tablet und auf dem Handy quer, beide mehrspaltig"></p>
 
 ## Was geht, was nicht
 
@@ -65,6 +75,7 @@ Für GitHub, Google, Microsoft, die Bank und alles mit „Authenticator-App“ �
 - **Geht nicht:** Bestätigen per Tipp (z. B. „Anmeldung genehmigen“ bei Microsoft) und Steam Guard; dafür braucht es die App des Anbieters.
 - **Sicherungs-Passwort vergessen** heißt Sicherung verloren. Die Android-Cloud-Sicherung ist bewusst aus: aufs neue Handy kommen die Konten nur über deine Sicherungsdatei.
 - **Die Handy-Sperre** schützt vor anderen am entsperrten Handy; am stärksten ist die eigene PIN mit Fingerabdruck.
+- **Tresor nicht lesbar**, etwa weil der Schlüssel im Sicherheitschip nicht mehr passt: Gimbo Auth bietet einen neuen Versuch oder einen Neubeginn an; danach lädst du deine Sicherung.
 - **Eigene Bilder** als PNG, JPG, WebP, ICO oder GIF, nicht als SVG.
 
 ## Darauf ist Verlass
@@ -73,16 +84,18 @@ Deine Codes hängen nur an Uhrzeit und Schlüssel: Es gibt keinen Server, der au
 
 - Alle Konten AES-256-GCM-verschlüsselt, der Schlüssel im Sicherheitschip. Die PIN (PBKDF2, 120.000 Runden) ist zusätzlich an den Chip gebunden und lässt sich darum nicht am PC durchprobieren; ab dem 5. Fehlversuch wächst die Wartezeit.
 - Fingerabdruck nur über sichere Sensoren; kommt am Handy ein neuer dazu, schaltet sich das Entsperren per Finger ab.
-- Bildschirmfotos sind gesperrt, bis du sie in den Einstellungen erlaubst; kopierte Codes sind als vertraulich markiert und nach 60 Sekunden wieder aus der Zwischenablage.
+- Bildschirmfotos sind gesperrt, bis du sie in den Einstellungen erlaubst, und die App-Übersicht des Handys zeigt keine Codes; kopierte Codes sind als vertraulich markiert und nach 60 Sekunden wieder aus der Zwischenablage.
 - Sicherungen mit eigenem Passwort (PBKDF2, 310.000 Runden); eine veränderte Datei wird abgelehnt.
 - Updates werden nur installiert, wenn Gimbo-Signatur und Prüfsumme passen.
 - Die App spricht nur mit GitHub (Update-Suche, abschaltbar) und, wenn du ein Logo laden lässt, mit der Website dieses Dienstes. Seiten aus der Umzugshilfe öffnen sich im Browser. Konten, Schlüssel und Codes gehen nie ins Netz.
+
+<p align="center"><img src="docs/sicher.png" width="900" alt="Sperre einstellen, Handy-Sperre, Updates mit Changelog, Open-Source-Lizenzen"></p>
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Auth"></p>
 
 ## Lizenz
 
-[GPL-3.0](LICENSE), ohne Gewähr: Wer Gimbo Auth verändert weitergibt, muss den Quellcode unter derselben Lizenz offenlegen. Enthält AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (Apache-2.0) und Logos von [Simple Icons](https://simpleicons.org) (CC0), deren Bedingungen gelten. Markennamen und Logos gehören ihren Inhabern und dienen nur zum Wiedererkennen der eigenen Konten. Nur für eigene Konten oder mit Erlaubnis verwenden.
+[GPL-3.0](LICENSE), ohne Gewähr: Wer Gimbo Auth verändert weitergibt, muss den Quellcode unter derselben Lizenz offenlegen. Enthält AndroidX, Jetpack Compose und CameraX von Google sowie ZXing (Apache-2.0) und Logos von [Simple Icons](https://simpleicons.org) (CC0), deren Bedingungen gelten. Markennamen und Logos gehören ihren Inhabern und dienen nur zum Wiedererkennen der eigenen Konten. In der App zeigt *Einstellungen › Open-Source-Lizenzen* alle Bibliotheken und die vollen Lizenztexte, auch offline. Nur für eigene Konten oder mit Erlaubnis verwenden.
 
 ## Bauen
 
